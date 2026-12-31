@@ -419,6 +419,7 @@ public class MechanismArmTemplate implements Mechanism {
                         entry.device.setControl(c_staticBrake);
                     }
             }
+            coroutine.yield();
         }
         }).named(name + ".staticBrake");
     }
@@ -436,6 +437,7 @@ public class MechanismArmTemplate implements Mechanism {
                         entry.device.setControl(c_coastOut);
                     }
                 }
+                coroutine.yield();
             }
         }).named(name + ".coast");
     }

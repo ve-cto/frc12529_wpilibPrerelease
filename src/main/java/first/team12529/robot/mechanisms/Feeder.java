@@ -55,6 +55,6 @@ public class Feeder extends MechanismFlywheelTemplate {
                 setAllVoltage(Volts.of(10));
                 coroutine.yield();
             }
-        }).whenExited(() -> {isFeeding = false; coast();}).named("Feeder.feedCommand");
+        })/*.whenExited(() -> {isFeeding = false; coast();})*/.named("Feeder.feedCommand");
     }
 }

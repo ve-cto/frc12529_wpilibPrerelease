@@ -26,7 +26,7 @@
 #include <FastLED.h>
 #include <SwitchMatrix.h> // SwitchMatrixLib (my libary!)
 
-#define LED_PIN D10
+#define LED_PIN D9
 #define LED_NUM 24
 #define LED_TYPE WS2812B
 #define LED_CORDER GRB
@@ -78,12 +78,7 @@ CRGBPalette16 currentPalette = pDisconnected;
 // 8 | 6R1| 7L3| 8R3|
 // where 6, 7 and 8 are inputs and 26, 27 and 28 are outputs
 
-const u_int rowPins[] = {26, 27, 28};
-const u_int colPins[] = {6, 7, 0};
-const boolean isRowsInputs = true;
-const boolean isUsingInternalPullups = true;
-
-SwitchMatrix buttonMatrix(rowPins, colPins, 3, 3, isRowsInputs, isUsingInternalPullups);
+const uint8_t buttonPins[] = {D0, D1, D2, D3, D4, D5, D7, D8, D6};
 
 // Keyboard HID report
 uint8_t const desc_hid_kbd_report[] = {
@@ -223,80 +218,130 @@ volatile bool b7Pressed;
 volatile bool b8Pressed;
 // volatile b9Pressed;
 
-void buttonPressed(uint row, uint col) {
-  if (row == 0) {
-    if (col == 0) {
-      // estop button!!
-      isEstopPressed = true;
-      isEstopPressedRecent = true;
+
+void pollButtons() {
+  constexpr uint8_t buttonCount = sizeof(buttonPins) / sizeof(buttonPins[0]);
+  constexpr uint32_t debounceMs = 50;
+  static bool candidatePressed[buttonCount] = {};
+  static bool stablePressed[buttonCount] = {};
+  static uint32_t candidateChangedAt[buttonCount] = {};
+  static bool initialized = false;
+  bool buttonStates[buttonCount];
+
+  const uint32_t now = millis();
+  if (!initialized) {
+    for (uint8_t i = 0; i < buttonCount; i++) {
+      candidatePressed[i] = digitalRead(buttonPins[i]) == LOW;
+      candidateChangedAt[i] = now;
     }
-    if (col == 1) {
-      b1Pressed = true;
-    }
-    if (col == 2) {
-      b2Pressed = true;
-    }
+    initialized = true;
   }
-  if (row == 1) {
-    if (col == 0) {
-      b3Pressed = true;
+
+  for (uint8_t i = 0; i < buttonCount; i++) {
+    const bool rawPressed = digitalRead(buttonPins[i]) == LOW;
+
+    if (rawPressed != candidatePressed[i]) {
+      candidatePressed[i] = rawPressed;
+      candidateChangedAt[i] = now;
     }
-    if (col == 1) {
-      b4Pressed = true;
+
+    if (candidatePressed[i] != stablePressed[i] &&
+        (uint32_t)(now - candidateChangedAt[i]) >= debounceMs) {
+      stablePressed[i] = candidatePressed[i];
+      if (i == buttonCount - 1 && stablePressed[i]) {
+        isEstopPressedRecent = true;
+      }
     }
-    if (col == 2) {
-      b5Pressed = true;
-    }
+
+    buttonStates[i] = stablePressed[i];
   }
-  if (row == 2) {
-    if (col == 0) {
-      b6Pressed = true;
-    }
-    if (col == 1) {
-      b7Pressed = true;
-    }
-    if (col == 2) {
-      b8Pressed = true;
-    }
-  }
+
+  b1Pressed = buttonStates[0];
+  b2Pressed = buttonStates[1];
+  b3Pressed = buttonStates[2];
+  b4Pressed = buttonStates[3];
+  b5Pressed = buttonStates[4];
+  b6Pressed = buttonStates[5];
+  b7Pressed = buttonStates[6];
+  b8Pressed = buttonStates[7];
+  isEstopPressed = buttonStates[8];
 }
+
+
+// void buttonPressed(uint row, uint col) {
+//   if (row == 0) {
+//     if (col == 0) {
+//       // estop button!!
+//       isEstopPressed = true;
+//       isEstopPressedRecent = true;
+//     }
+//     if (col == 1) {
+//       b1Pressed = true;
+//     }
+//     if (col == 2) {
+//       b2Pressed = true;
+//     }
+//   }
+//   if (row == 1) {
+//     if (col == 0) {
+//       b3Pressed = true;
+//     }
+//     if (col == 1) {
+//       b4Pressed = true;
+//     }
+//     if (col == 2) {
+//       b5Pressed = true;
+//     }
+//   }
+//   if (row == 2) {
+//     if (col == 0) {
+//       b6Pressed = true;
+//     }
+//     if (col == 1) {
+//       b7Pressed = true;
+//     }
+//     if (col == 2) {
+//       b8Pressed = true;
+//     }
+//   }
+// }
 // callback
-void buttonReleased(uint row, uint col) {
-  if (row == 0) {
-    if (col == 0) {
-      // estop button!!
-      isEstopPressed = false;
-    }
-    if (col == 1) {
-      b1Pressed = false;
-    }
-    if (col == 2) {
-      b2Pressed = false;
-    }
-  }
-  if (row == 1) {
-    if (col == 0) {
-      b3Pressed = false;
-    }
-    if (col == 1) {
-      b4Pressed = false;
-    }
-    if (col == 2) {
-      b5Pressed = false;
-    }
-  }
-  if (row == 2) {
-    if (col == 0) {
-      b6Pressed = false;
-    }
-    if (col == 1) {
-      b7Pressed = false;
-    }
-    if (col == 2) {
-      b8Pressed = false;
-    }
-  }
-}
+// void buttonReleased(uint row, uint col) {
+//   if (row == 0) {
+//     if (col == 0) {
+//       // estop button!!
+//       isEstopPressed = false;
+//     }
+//     if (col == 1) {
+//       b1Pressed = false;
+//     }
+//     if (col == 2) {
+//       b2Pressed = false;
+//     }
+//   }
+//   if (row == 1) {
+//     if (col == 0) {
+//       b3Pressed = false;
+//     }
+//     if (col == 1) {
+//       b4Pressed = false;
+//     }
+//     if (col == 2) {
+//       b5Pressed = false;
+//     }
+//   }
+//   if (row == 2) {
+//     if (col == 0) {
+//       b6Pressed = false;
+//     }
+//     if (col == 1) {
+//       b7Pressed = false;
+//     }
+//     if (col == 2) {
+//       b8Pressed = false;
+//     }
+//   }
+// }
 
 void setup() {
   Serial.begin(115200);
@@ -319,10 +364,9 @@ void setup() {
   FastLED.addLeds<LED_TYPE, LED_PIN, LED_CORDER>(ledEstopStrip, LED_NUM);
   FastLED.setBrightness(200);
 
-  buttonMatrix.begin();
-  buttonMatrix.attachGlobalPressCallbackEvent(buttonPressed);
-  buttonMatrix.attachGlobalReleaseCallbackEvent(buttonReleased);
-
+  for (uint i = 0; i < 9; i++) {
+    pinMode(buttonPins[i], INPUT_PULLUP);
+  }
 
   while (!TinyUSBDevice.mounted()) {
     delay(10);
@@ -351,8 +395,8 @@ void updateLedPatternFromRumble() {
 }
 
 void loop() {
+  pollButtons();
   uint32_t now = millis();
-  buttonMatrix.poll();
 
   if (isEstopPressed) {
     if (isEstopPressedRecent || (now - lastSpacebarPressMs >= spacebarPressDelayMs)) {
@@ -428,8 +472,7 @@ void loop() {
     if (b8Pressed) ds4_report.buttons2 |= (1 << 7); // R3
     
     // if the triggers are set to some value, we also need to set the triggers' digital bit high
-    if (ds4_report.l2_trigger > 0) ds4_report.buttons2 |= (1 << 2); // l2 digital bit
-    if (ds4_report.r2_trigger > 0) ds4_report.buttons2 |= (1 << 3); // r2 digital bit
+    if (ds4_report.l2_trigger > 0) ds4_report.buttons2 |= (1 << 2); // l2 digital bit    if (ds4_report.r2_trigger > 0) ds4_report.buttons2 |= (1 << 3); // r2 digital bit
 
     // send!!!!
     usb_hid.sendReport(0x01, &ds4_report, sizeof(ds4_report));

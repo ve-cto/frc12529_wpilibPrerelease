@@ -260,6 +260,7 @@ public class MechanismFlywheelTemplate implements Mechanism {
                         device.device.setControl(c_coastOut);
                     }
                 }
+                coroutine.yield();
             }
         }).named("SimpleFlywheel.stop");
     }

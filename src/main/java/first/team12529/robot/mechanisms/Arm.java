@@ -15,7 +15,7 @@ public class Arm extends MechanismArmTemplate {
         super("Arm", 5, 1, 0.001, 5, Meters.of(0.5), Degrees.of(-45), Degrees.of(45));
         addDevice("ArmMotor", 50, new CANBus(CANPort.CAN_S0), InvertedValue.CounterClockwise_Positive);
         setMotionMagic(80, 160, 1600);
-        // setGains(1, 0, 0, 0, 0, 0, 0);
+        setGains(4, 0.25, 0, 0.015, 0, 0, 0);
     }
 
     public void periodic() {
