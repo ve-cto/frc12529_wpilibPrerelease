@@ -11,7 +11,6 @@ import first.team12529.robot.Constants;
 import first.team12529.robot.Robot;
 import first.team12529.robot.commands.ShootAtTarget;
 import first.team12529.robot.generated.TunerConstants;
-import first.team12529.robot.util.BetterAlerts;
 
 import com.ctre.phoenix6.swerve.SwerveRequest;
 
@@ -20,13 +19,12 @@ import static org.wpilib.units.Units.*;
 @Teleop
 public class DefaultTeleopOpMode extends PeriodicOpMode {
     private final Robot robot;
-    private BetterAlerts bAlerts = BetterAlerts.getInstance();
     private CommandXboxController primaryJoystick = new CommandXboxController(Constants.Controller.kDriverControllerPort);
 
     private double MaxSpeed = TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired top speed
     private double MaxAngularRate = RotationsPerSecond.of(Constants.Swerve.kMaxAngularRps).in(RadiansPerSecond); // max angular velocity
 
-    private ShootAtTarget shootAtTarget;
+    private ShootAtTarget shootAtHub;
     
     private final SwerveRequest.FieldCentric driveFieldCentric = new SwerveRequest.FieldCentric()
         .withDeadband(MaxSpeed * Constants.Swerve.kDeadbandFraction)
@@ -50,7 +48,7 @@ public class DefaultTeleopOpMode extends PeriodicOpMode {
         robot.m_stopper.setDefaultCommand(robot.m_stopper.extend());
         robot.m_feeder.setDefaultCommand(robot.m_feeder.coast());
 
-        shootAtTarget = new ShootAtTarget(
+        shootAtHub = new ShootAtTarget(
             robot,
             () -> robot.fieldMap.getHubPose().getTranslation(),
             () -> -primaryJoystick.getLeftY() * MaxSpeed,
@@ -65,7 +63,7 @@ public class DefaultTeleopOpMode extends PeriodicOpMode {
             // robot.m_elevator.home()  
         // );
 
-        // primaryJoystick.a().whileTrue(shootAtTarget);
+        // primaryJoystick.a().whileTrue(shootAtHub);
         // primaryJoystick.a().whileTrue(robot.m_arm.goToAngle(() -> Degrees.of(30)));
         // primaryJoystick.b().whileTrue(robot.m_arm.goToAngle(() -> Degrees.of(-30)));
 

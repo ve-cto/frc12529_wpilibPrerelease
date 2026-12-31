@@ -8,13 +8,7 @@ import static org.wpilib.units.Units.Rotations;
 import static org.wpilib.units.Units.RotationsPerSecond;
 import static org.wpilib.units.Units.Volts;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.function.BooleanSupplier;
-
 import org.wpilib.command3.Command;
-import org.wpilib.command3.Mechanism;
 import org.wpilib.command3.Scheduler;
 import org.wpilib.command3.Trigger;
 import org.wpilib.framework.RobotBase;
@@ -40,7 +34,6 @@ import org.wpilib.util.Alert.Level;
 
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.configs.FeedbackConfigs;
-import com.ctre.phoenix6.configs.MotionMagicConfigs;
 import com.ctre.phoenix6.configs.MotorOutputConfigs;
 import com.ctre.phoenix6.configs.Slot0Configs;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
@@ -53,12 +46,11 @@ import com.ctre.phoenix6.signals.GravityTypeValue;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.sim.TalonFXSimState;
 
-import first.team12529.robot.util.BetterAlerts;
 import first.team12529.robot.util.CANUtil;
 
-public class MechanismElevatorTemplate implements Mechanism {
-    private final CANUtil kCANUtil = CANUtil.getInstance();
-    private final BetterAlerts bAlerts = BetterAlerts.getInstance();
+public class MechanismElevatorTemplate extends TalonFXMechanismTemplate {
+    // private final CANUtil kCANUtil = CANUtil.getInstance();
+    // private final BetterAlerts bAlerts = BetterAlerts.getInstance();
     private final DigitalInput s_homeSwitch;
     private final Debouncer f_homeSwitchDebouncer = new Debouncer(0.015);
     private final Voltage homingVoltage = Volts.of(-1.5);
@@ -67,7 +59,6 @@ public class MechanismElevatorTemplate implements Mechanism {
     private final CoastOut c_coastOut = new CoastOut();
     private final StaticBrake c_staticBrake = new StaticBrake();
 
-    private final String name;
     private final int numMotors;
 
     private final TunableDouble tunablekP;
@@ -79,8 +70,9 @@ public class MechanismElevatorTemplate implements Mechanism {
     private final TunableDouble tunablekA;
     private final TunableBoolean tunableApplyGains;
 
-    private volatile boolean isMechanismOverridden = false;
-    private final int mechanismOverriddenAlertId = bAlerts.newAlert("", Level.HIGH, "Mechanism Overrides");
+    private double mMCruise;
+    private double mMAcceleration;
+    private double mMJerk;
     
     private final Mass carriageMass;
     private final Distance drumRadius;
@@ -95,22 +87,8 @@ public class MechanismElevatorTemplate implements Mechanism {
     private Distance distanceSetpoint = Meters.of(0);
     private Angle angleSetpoint = Rotations.of(0);
 
-    private TalonFXConfiguration motorConfig = new TalonFXConfiguration(); // TODO: NOT DO THIS AAHHHHH, at least, not share this configuration between motor objects, see ArmTemplate and copy from that (config in record)
-
-    private record deviceEntry( // TODO: motor config in here
-        String name,
-        TalonFX device
-    ) {}
-    private final List<deviceEntry> devices = Collections.synchronizedList(new ArrayList<>());
-    
-    private record simDeviceEntry(
-        TalonFXSimState tfxsim,
-        double gearing
-    ) {}
-    private final List<simDeviceEntry> simDevices = Collections.synchronizedList(new ArrayList<>());
-
     public MechanismElevatorTemplate(String name, int homeSwitchId, int numMotors, Mass carriageMass, Distance drumRadius, Distance minHeight, Distance maxHeight, double gearing) {
-        this.name = name;
+        super(name);
         this.numMotors = numMotors;
         this.carriageMass = carriageMass;
         this.drumRadius = drumRadius;
@@ -160,30 +138,21 @@ public class MechanismElevatorTemplate implements Mechanism {
         Telemetry.log(name + "/getHomeSwitch", getHomeSwitch());
         Telemetry.log(name + "/setpoint/distanceMeters", getDistanceSetpoint().in(Meters));
         Telemetry.log(name + "/setpoint/angleRotations", getAngleSetpoint().in(Rotations));
-        Telemetry.log(name + "/MotionMagic/cruiseVelocity", motorConfig.MotionMagic.MotionMagicCruiseVelocity);
-        Telemetry.log(name + "/MotionMagic/acceleration", motorConfig.MotionMagic.MotionMagicAcceleration);
-        Telemetry.log(name + "/MotionMagic/jerk", motorConfig.MotionMagic.MotionMagicJerk);
+        Telemetry.log(name + "/MotionMagic/cruiseVelocity", mMCruise);
+        Telemetry.log(name + "/MotionMagic/acceleration", mMAcceleration);
+        Telemetry.log(name + "/MotionMagic/jerk", mMJerk);
 
         for (deviceEntry entry : devices) {
-            Telemetry.log(name + "/Motors/" + entry.name + "/rotorVelocity", entry.device.getVelocity().getValue().in(RotationsPerSecond));
-            Telemetry.log(name + "/Motors/" + entry.name + "/rotorPosition", entry.device.getPosition().getValue().in(Rotations));
-            Telemetry.log(name + "/Motors/" + entry.name + "/motorVoltage", entry.device.getMotorVoltage().getValue().in(Volts));
-            Telemetry.log(name + "/Motors/" + entry.name + "/motorThrottle", entry.device.getThrottle());
-            Telemetry.log(name + "/Motors/" + entry.name + "/isRunning", entry.device.getThrottle() != 0);
-            Telemetry.log(name + "/Motors/" + entry.name + "/MotionMagic/isRunning", entry.device.getMotionMagicIsRunning().getValue());
-            Telemetry.log(name + "/Motors/" + entry.name + "/MotionMagic/activeTrajectoryPosition", Rotations.of(entry.device.getClosedLoopReference().getValue()));
-            Telemetry.log(name + "/Motors/" + entry.name + "/MotionMagic/activeTrajectoryVelocity", RotationsPerSecond.of(entry.device.getClosedLoopReferenceSlope().getValue()));
+            Telemetry.log(name + "/Motors/" + entry.name() + "/rotorVelocity", entry.device().getVelocity().getValue().in(RotationsPerSecond));
+            Telemetry.log(name + "/Motors/" + entry.name() + "/rotorPosition", entry.device().getPosition().getValue().in(Rotations));
+            Telemetry.log(name + "/Motors/" + entry.name() + "/motorVoltage", entry.device().getMotorVoltage().getValue().in(Volts));
+            Telemetry.log(name + "/Motors/" + entry.name() + "/motorThrottle", entry.device().getThrottle());
+            Telemetry.log(name + "/Motors/" + entry.name() + "/isRunning", entry.device().getThrottle() != 0);
+            Telemetry.log(name + "/Motors/" + entry.name() + "/MotionMagic/isRunning", entry.device().getMotionMagicIsRunning().getValue());
+            Telemetry.log(name + "/Motors/" + entry.name() + "/MotionMagic/activeTrajectoryPosition", Rotations.of(entry.device().getClosedLoopReference().getValue()));
+            Telemetry.log(name + "/Motors/" + entry.name() + "/MotionMagic/activeTrajectoryVelocity", RotationsPerSecond.of(entry.device().getClosedLoopReferenceSlope().getValue()));
         }
-    }
-    
-    /**
-     * Get whether a device of a given (local) ID exists within this Mechanism.
-     * @param id ID to check
-     * @return True if device exists
-     */
-    private boolean exists(int id) {
-        return id >= 0 && id < devices.size();
-    }
+    } 
 
     /**
      * Create a new TalonFX object into this Mechanism with given information.
@@ -198,43 +167,21 @@ public class MechanismElevatorTemplate implements Mechanism {
         TalonFX device = new TalonFX(deviceId, bus);
         MotorOutputConfigs mconfig = new MotorOutputConfigs().withInverted(invert);
         FeedbackConfigs fconfig = new FeedbackConfigs().withSensorToMechanismRatio(this.gearing).withFeedbackSensorSource(FeedbackSensorSourceValue.RotorSensor);
-        this.motorConfig = this.motorConfig.withFeedback(fconfig).withMotorOutput(mconfig);
-        device.getConfigurator().apply(this.motorConfig);
-        deviceEntry entry = new deviceEntry(name, device);
+        TalonFXConfiguration config = new TalonFXConfiguration()
+            .withFeedback(fconfig)
+            .withMotorOutput(mconfig).withSlot0(new Slot0Configs().withGravityType(GravityTypeValue.Elevator_Static));
+        deviceEntry entry = new deviceEntry(name, device, config);
+        device.getConfigurator().apply(entry.config());
 
         devices.add(entry);
-        kCANUtil.registerDevice(name, deviceId, bus, CANUtil.DeviceType.TalonFX, devices.get(id).device);
+        setGains(tunablekP.get(), tunablekI.get(), tunablekD.get(), tunablekG.get(), tunablekS.get(), tunablekV.get(), tunablekA.get());
+        kCANUtil.registerDevice(name, deviceId, bus, CANUtil.DeviceType.TalonFX, devices.get(id).device());
         if (!RobotBase.isReal()) {
             TalonFXSimState tfxsim = device.getSimState();
-            simDeviceEntry sEntry = new simDeviceEntry(tfxsim, gearing);
+            simDeviceEntry sEntry = new simDeviceEntry(tfxsim);
             simDevices.add(sEntry);
         }
         return id;
-    }
-
-    /**
-     * Configure the PID+ gains of the devices in this mechanism.
-     * @implNote All devices in this mechanism are configured with this method.
-     * @param kP
-     * @param kI
-     * @param kD
-     * @param kG
-     * @param kS
-     * @param kV
-     * @param kA
-     */
-    public void setGains(double kP, double kI, double kD, double kG, double kS, double kV, double kA) {
-        Slot0Configs gains = new Slot0Configs()
-            .withKP(kP)
-            .withKI(kI)
-            .withKD(kD)
-            .withKG(kG)
-            .withKS(kS)
-            .withKV(kV)
-            .withKA(kA)
-            .withGravityType(GravityTypeValue.Elevator_Static);
-
-        applyConfig(motorConfig.withSlot0(gains));
     }
 
     /**
@@ -248,7 +195,7 @@ public class MechanismElevatorTemplate implements Mechanism {
         angleSetpoint = targetRotations;
         synchronized (devices) {
             for (deviceEntry entry : devices) {
-                entry.device.setControl(c_motionMagicvoltage.withPosition(targetRotations));
+                entry.device().setControl(c_motionMagicvoltage.withPosition(targetRotations));
             }
         }
     }
@@ -296,7 +243,7 @@ public class MechanismElevatorTemplate implements Mechanism {
                 while (!isMechanismOverridden() && !(getRawHomeSwitch() || timeout.hasElapsed(3))) {
                     synchronized (devices) {
                         for (deviceEntry entry : devices) {
-                            entry.device.setVoltage(homingVoltage);
+                            entry.device().setVoltage(homingVoltage);
                         }
                     }  
                     coroutine.yield();
@@ -304,7 +251,7 @@ public class MechanismElevatorTemplate implements Mechanism {
                 if (isMechanismOverridden()) return;
                 synchronized (devices) {
                         for (deviceEntry entry : devices) {
-                            entry.device.setControl(c_staticBrake);
+                            entry.device().setControl(c_staticBrake);
                         }
                     }
                 coroutine.wait(Milliseconds.of(100));
@@ -345,7 +292,7 @@ public class MechanismElevatorTemplate implements Mechanism {
                 }
                 synchronized (devices) {
                     for (deviceEntry entry : devices) {
-                        entry.device.setControl(c_staticBrake);
+                        entry.device().setControl(c_staticBrake);
                     }
                 }
                 coroutine.yield();
@@ -362,7 +309,7 @@ public class MechanismElevatorTemplate implements Mechanism {
             while (true) {
                 synchronized (devices) {
                     for (deviceEntry entry : devices) {
-                        entry.device.setControl(c_coastOut);
+                        entry.device().setControl(c_coastOut);
                     }
                 }
                 coroutine.yield();
@@ -380,7 +327,7 @@ public class MechanismElevatorTemplate implements Mechanism {
                 esim.setState(0, 0);
             }
             for (deviceEntry entry : devices) {
-                entry.device.setPosition(0);
+                entry.device().setPosition(0);
             }
         }
     }
@@ -424,7 +371,7 @@ public class MechanismElevatorTemplate implements Mechanism {
         Angle t = Rotations.of(0);
         synchronized (devices) {
             for (deviceEntry entry : devices) {
-                t = t.plus(entry.device.getPosition().getValue());
+                t = t.plus(entry.device().getPosition().getValue());
             }
         }
         t = t.div(numMotors);
@@ -450,14 +397,14 @@ public class MechanismElevatorTemplate implements Mechanism {
         // Distance t = Meters.of(0);
         // synchronized (devices) {
         //     for (deviceEntry entry : devices) {
-        //         t = t.plus(Meters.of(entry.device.getPosition().getValue().in(Rotations) * kRotationsPer1M.in(Rotations)));
+        //         t = t.plus(Meters.of(entry.device().getPosition().getValue().in(Rotations) * kRotationsPer1M.in(Rotations)));
         //     }
         // }
         // t = t.div(numMotors);
         // t = Meters.of(devices.get(0).device.getPosition().getValue().in(Rotations));
         // System.out.print(t.toLongString());
         // System.out.println(t.isNear(getDistanceSetpoint(), tolerance));
-        Distance position = Meters.of(devices.get(0).device.getPosition().getValue().in(Rotations) * 2.0 * Math.PI * drumRadius.in(Meters));
+        Distance position = Meters.of(devices.get(0).device().getPosition().getValue().in(Rotations) * 2.0 * Math.PI * drumRadius.in(Meters));
 
         return position.isNear(getDistanceSetpoint(), tolerance);
     }
@@ -478,61 +425,33 @@ public class MechanismElevatorTemplate implements Mechanism {
      * @param jerk MotionMagic jerk target. (rps^3)
      */
     public void setMotionMagic(double cruise, double acceleration, double jerk) {
-        MotionMagicConfigs mm = motorConfig.MotionMagic;
-        mm.MotionMagicAcceleration = acceleration;
-        mm.MotionMagicCruiseVelocity = cruise;
-        // mm.MotionMagicExpo_kA;
-        // mm.MotionMagicExpo_kV;
-        mm.MotionMagicJerk = jerk;
-        applyConfig(motorConfig);
+        this.mMCruise = cruise;
+        this.mMAcceleration = acceleration;
+        this.mMJerk = jerk;
+        applyConfig(config -> {
+            config.MotionMagic.MotionMagicAcceleration = acceleration;
+            config.MotionMagic.MotionMagicCruiseVelocity = cruise;
+            config.MotionMagic.MotionMagicJerk = jerk;
+        });
     }
 
-    //TODO: copy how this is handled in MechanismArmTemplate (using consumers)
-    //TODO: make sure this doesn't override stuff like motor inversion
-    /**
-     * Apply a TalonFXConfiguration to all devices in this mechanism.
-     * @param update 
-     */
-    public void applyConfig(TalonFXConfiguration config) {
-        synchronized (devices) {
-            for (deviceEntry entry : devices) {
-                entry.device.getConfigurator().apply(config);
-            }
-        }
-    }
-
-    private void _setMechanismOverridden(boolean overridden) {
-        boolean wasOverridden = isMechanismOverridden;
-        this.isMechanismOverridden = overridden;
-        bAlerts.setAlertContents(mechanismOverriddenAlertId, overridden ? String.format("Mechanism %s of type MechanismFlywheelTemplate is currently overridden and will not accept commands that affect motion.", name) : "");
-
-        bAlerts.setAlert(mechanismOverriddenAlertId, overridden);
-        if (overridden && !wasOverridden) {
-            Scheduler.getDefault().schedule(coast());
-        }
-    }
-
-    public Command setMechanismOverridden(BooleanSupplier val) {
-        return run(coroutine -> {
-            this._setMechanismOverridden(val.getAsBoolean());
-        }).named(name + ".setMechanismOverridden");
-    }
-
-    public boolean isMechanismOverridden() {
-        return isMechanismOverridden;
+    @Override
+    protected void onMechanismOverrideActivated() {
+        Scheduler.getDefault().schedule(coast());
     }
 
     public void simulationPeriodic() {
-        esim.setInputVoltage(simDevices.get(0).tfxsim.getMotorVoltage());
+        if (!RobotBase.isSimulation() || !exists(0) || simDevices.isEmpty()) return;
+        esim.setInputVoltage(simDevices.get(0).tfxsim().getMotorVoltage());
         esim.update(0.020);
         for (simDeviceEntry sEntry : simDevices) {
-            sEntry.tfxsim.setSupplyVoltage(RobotController.getBatteryVoltage());
+            sEntry.tfxsim().setSupplyVoltage(RobotController.getBatteryVoltage());
             double circumference = 2.0 * Math.PI * drumRadius.in(Meters);
-            double rotorRotations = (esim.getPosition() / circumference) * sEntry.gearing;
-            double rotorRps = (esim.getVelocity() / circumference) * sEntry.gearing;
+            double rotorRotations = (esim.getPosition() / circumference) * gearing;
+            double rotorRps = (esim.getVelocity() / circumference) * gearing;
 
-            sEntry.tfxsim.setRawRotorPosition(rotorRotations);
-            sEntry.tfxsim.setRotorVelocity(rotorRps);
+            sEntry.tfxsim().setRawRotorPosition(rotorRotations);
+            sEntry.tfxsim().setRotorVelocity(rotorRps);
         }
     }
 }

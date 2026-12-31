@@ -102,7 +102,7 @@ public class Robot extends OpModeRobot {
 		// m_flywheel.addDevice("ShooterL", Constants.Hardware.kShooterLId, new CANBus(CANPort.CAN_S0), InvertedValue.Clockwise_Positive, 1);
 		// m_flywheel.addDevice("ShooterR", Constants.Hardware.kShooterRId, new CANBus(CANPort.CAN_S0), InvertedValue.CounterClockwise_Positive, 1);
 		// m_flywheel.setGains(2, 0, 0, 0, 0);
-		m_shooter.setGains(2, 0, 0, 0, 0);
+		// m_shooter.setGains(2, 0, 0, 0, 0);
 
 		operatorConsole.switch1().onTrue(m_shooter.setMechanismOverridden(() -> operatorConsole.switch1().getAsBoolean()));
         operatorConsole.switch1().onFalse(m_shooter.setMechanismOverridden(() -> operatorConsole.switch1().getAsBoolean()));

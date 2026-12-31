@@ -24,8 +24,6 @@ package first.team12529.robot.util;
 
 import static org.wpilib.units.Units.Seconds;
 
-import java.util.function.DoubleSupplier;
-
 import org.wpilib.command3.Command;
 import org.wpilib.command3.Mechanism;
 import org.wpilib.command3.Trigger;

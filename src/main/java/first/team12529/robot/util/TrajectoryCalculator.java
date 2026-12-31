@@ -24,9 +24,7 @@ package first.team12529.robot.util;
 
 import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState;
 
-import static org.wpilib.units.Units.Degree;
 import static org.wpilib.units.Units.Degrees;
-import static org.wpilib.units.Units.Meter;
 import static org.wpilib.units.Units.Meters;
 import static org.wpilib.units.Units.MetersPerSecond;
 import static org.wpilib.units.Units.Radians;
@@ -39,18 +37,14 @@ import org.wpilib.units.TimeUnit;
 
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Translation2d;
-import org.wpilib.math.interpolation.InterpolatingDoubleTreeMap;
 import org.wpilib.units.AngleUnit;
 import org.wpilib.units.AngularVelocityUnit;
 import org.wpilib.units.DistanceUnit;
-import org.wpilib.units.Measure;
 import org.wpilib.units.measure.Angle;
 import org.wpilib.units.measure.AngularVelocity;
 import org.wpilib.units.measure.Distance;
 import org.wpilib.units.measure.LinearVelocity;
 import org.wpilib.units.measure.Time;
-import org.wpilib.units.measure.Velocity;
-
 
 public class TrajectoryCalculator {
     private InterpolatingMeasureTreeMap<DistanceUnit, AngularVelocityUnit> shooterSpeedTreeMapPL = new InterpolatingMeasureTreeMap<>();

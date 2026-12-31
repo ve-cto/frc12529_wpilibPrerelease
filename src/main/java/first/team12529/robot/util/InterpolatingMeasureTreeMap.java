@@ -1,6 +1,5 @@
 package first.team12529.robot.util;
 
-import org.wpilib.math.interpolation.InterpolatingDoubleTreeMap;
 import org.wpilib.math.interpolation.InterpolatingTreeMap;
 import org.wpilib.units.Measure;
 import org.wpilib.units.Unit;
