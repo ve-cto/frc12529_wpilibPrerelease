@@ -17,7 +17,9 @@ import org.wpilib.networktables.StructArrayPublisher;
 import org.wpilib.networktables.StructPublisher;
 import org.wpilib.smartdashboard.Mechanism2d;
 import org.wpilib.smartdashboard.MechanismLigament2d;
-// import org.wpilib.smartdashboard.SmartDashboard;
+// import org.wpilib.telemetry.Telemetry;
+import org.wpilib.tunable.Tunable;
+import org.wpilib.tunable.Selectable;
 import org.wpilib.util.Color;
 import org.wpilib.util.Color8Bit;
 
@@ -44,7 +46,7 @@ public class Telemetry {
     /* Robot swerve drive state */
     private final NetworkTable driveStateTable = inst.getTable("DriveState");
     private final StructPublisher<Pose2d> drivePose = driveStateTable.getStructTopic("Pose", Pose2d.struct).publish();
-    // private final StructPublisher<ChassisSpeeds> driveSpeeds = driveStateTable.getStructTopic("Speeds", ChassisSpeeds.struct).publish();
+    // private final StructPublisher<ChassisVelocities> driveSpeeds = driveStateTable.getStructTopic("Speeds", ChassisVelocities.struct).publish();
     // private final StructArrayPublisher<SwerveModuleState> driveModuleStates = driveStateTable.getStructArrayTopic("ModuleStates", SwerveModuleState.struct).publish();
     // private final StructArrayPublisher<SwerveModuleState> driveModuleTargets = driveStateTable.getStructArrayTopic("ModuleTargets", SwerveModuleState.struct).publish();
     private final StructArrayPublisher<SwerveModulePosition> driveModulePositions = driveStateTable.getStructArrayTopic("ModulePositions", SwerveModulePosition.struct).publish();
@@ -103,9 +105,9 @@ public class Telemetry {
         m_poseArray[2] = state.Pose.getRotation().getDegrees();
         // for (int i = 0; i < 4; ++i) {
         //     m_moduleStatesArray[i*2 + 0] = state.ModuleStates[i].angle.getRadians();
-        //     m_moduleStatesArray[i*2 + 1] = state.ModuleStates[i].speedMetersPerSecond;
+        //     m_moduleStatesArray[i*2 + 1] = state.ModuleStates[i].velocity;
         //     m_moduleTargetsArray[i*2 + 0] = state.ModuleTargets[i].angle.getRadians();
-        //     m_moduleTargetsArray[i*2 + 1] = state.ModuleTargets[i].speedMetersPerSecond;
+        //     m_moduleTargetsArray[i*2 + 1] = state.ModuleTargets[i].velocity;
         // }
 
         SignalLogger.writeDoubleArray("DriveState/Pose", m_poseArray);
@@ -121,7 +123,7 @@ public class Telemetry {
         // for (int i = 0; i < 4; ++i) {
         //     m_moduleSpeeds[i].setAngle(state.ModuleStates[i].angle);
         //     m_moduleDirections[i].setAngle(state.ModuleStates[i].angle);
-        //     m_moduleSpeeds[i].setLength(state.ModuleStates[i].speedMetersPerSecond / (2 * MaxSpeed));
+        //     m_moduleSpeeds[i].setLength(state.ModuleStates[i].velocity / (2 * MaxSpeed));
         // }
     }
 }

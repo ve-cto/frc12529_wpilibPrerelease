@@ -126,7 +126,7 @@ public class MechanismArmTemplate implements Mechanism {
 
         if (RobotBase.isSimulation()) {
             DCMotor gearbox = DCMotor.getKrakenX60(numMotors);
-            LinearSystem<N2, N1, N2> plant = Models.singleJointedArmFromPhysicalConstants(
+            LinearSystem<N2, N1, N2> plant = Models.angularPositionFromPhysicalConstants(
                 gearbox,
                 inertia,
                 gearing

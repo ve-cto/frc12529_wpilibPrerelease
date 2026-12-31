@@ -31,7 +31,7 @@ import org.wpilib.command3.Mechanism;
 import org.wpilib.command3.Trigger;
 import org.wpilib.hardware.bus.CANPort;
 import org.wpilib.hardware.discrete.DigitalInput;
-import org.wpilib.hardware.rotation.Encoder;
+import org.wpilib.hardware.rotation.QuadratureEncoder;
 import org.wpilib.math.controller.PIDController;
 import org.wpilib.telemetry.Telemetry;
 
@@ -44,7 +44,7 @@ import first.team12529.robot.util.CANUtil;
 public class Stopper implements Mechanism {
     private final CANUtil kCANUtil = CANUtil.getInstance(); 
     private final TalonFX m_stopper;
-    private final Encoder s_encoder = new Encoder(Constants.Hardware.kStopperEncoderAChannel, Constants.Hardware.kStopperEncoderBChannel);
+    private final QuadratureEncoder s_encoder = new QuadratureEncoder(Constants.Hardware.kStopperEncoderAChannel, Constants.Hardware.kStopperEncoderBChannel);
     private final DigitalInput s_switch = new DigitalInput(Constants.Hardware.kStopperSwitchChannel);
     private PIDController mechanismPIDController = new PIDController(0.005, 0.001, 0.0);
     private final double kExtendedPosition = Constants.Stopper.kExtendedPosition;

@@ -9,6 +9,7 @@ import com.ctre.phoenix6.configs.*;
 import com.ctre.phoenix6.hardware.*;
 import com.ctre.phoenix6.signals.*;
 import com.ctre.phoenix6.swerve.*;
+import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants.PigeonArrangement;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants.*;
 
 import first.team12529.robot.mechanisms.CommandSwerveDrivetrain;
@@ -44,9 +45,9 @@ public class TunerConstants {
     private static final ClosedLoopOutputType kDriveClosedLoopOutput = ClosedLoopOutputType.Voltage;
 
     // The type of motor used for the drive motor
-    private static final DriveMotorArrangement kDriveMotorType = DriveMotorArrangement.TalonFX_Integrated;
+    private static final DriveMotorArrangement kDriveMotorType = DriveMotorArrangement.TalonFX_Integrated_KrakenX60;
     // The type of motor used for the steer motor
-    private static final SteerMotorArrangement kSteerMotorType = SteerMotorArrangement.TalonFX_Integrated;
+    private static final SteerMotorArrangement kSteerMotorType = SteerMotorArrangement.TalonFX_Integrated_KrakenX60;
 
     // The remote sensor feedback type to use for the steer motors;
     // When not Pro-licensed, Fused*/Sync* automatically fall back to Remote*
@@ -107,9 +108,12 @@ public class TunerConstants {
     private static final Voltage kSteerFrictionVoltage = Volts.of(0.2);
     private static final Voltage kDriveFrictionVoltage = Volts.of(0.2);
 
-    public static final SwerveDrivetrainConstants DrivetrainConstants = new SwerveDrivetrainConstants()
-            .withPigeon2Id(kPigeonId)
-            .withPigeon2Configs(pigeonConfigs);
+    public static final SwerveDrivetrainConstants<Pigeon2Configuration> DrivetrainConstants =
+        new SwerveDrivetrainConstants<Pigeon2Configuration>()
+            .withNetwork(kCANBus)
+            .withPigeonType(PigeonArrangement.Pigeon2)
+            .withPigeonId(kPigeonId)
+            .withPigeonConfigs(pigeonConfigs);
 
     private static final SwerveModuleConstantsFactory<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration> ConstantCreator =
         new SwerveModuleConstantsFactory<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration>()
@@ -215,7 +219,7 @@ public class TunerConstants {
     /**
      * Swerve Drive class utilizing CTR Electronics' Phoenix 6 API with the selected device types.
      */
-    public static class TunerSwerveDrivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> {
+    public static class TunerSwerveDrivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder, Pigeon2> {
         /**
          * Constructs a CTRE SwerveDrivetrain using the specified constants.
          * <p>
@@ -231,7 +235,7 @@ public class TunerConstants {
             SwerveModuleConstants<?, ?, ?>... modules
         ) {
             super(
-                TalonFX::new, TalonFX::new, CANcoder::new,
+                TalonFX::new, TalonFX::new, CANcoder::new, Pigeon2::new,
                 drivetrainConstants, modules
             );
         }
@@ -255,7 +259,7 @@ public class TunerConstants {
             SwerveModuleConstants<?, ?, ?>... modules
         ) {
             super(
-                TalonFX::new, TalonFX::new, CANcoder::new,
+                TalonFX::new, TalonFX::new, CANcoder::new, Pigeon2::new,
                 drivetrainConstants, odometryUpdateFrequency, modules
             );
         }
@@ -287,7 +291,7 @@ public class TunerConstants {
             SwerveModuleConstants<?, ?, ?>... modules
         ) {
             super(
-                TalonFX::new, TalonFX::new, CANcoder::new,
+                TalonFX::new, TalonFX::new, CANcoder::new, Pigeon2::new,
                 drivetrainConstants, odometryUpdateFrequency,
                 odometryStandardDeviation, visionStandardDeviation, modules
             );

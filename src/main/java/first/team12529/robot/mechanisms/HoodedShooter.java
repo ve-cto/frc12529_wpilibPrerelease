@@ -89,7 +89,7 @@ public class HoodedShooter implements Mechanism {
     public HoodedShooter() {
         kCANUtil.registerDevice("Hood", Constants.Hardware.kHoodId, canbus, CANUtil.DeviceType.TalonFX, m_hood);
         m_hood.setPosition(Degrees.of(0));
-        simulationInit();
+        simulationStart();
         
         setGains(tunablekP.get(), tunablekI.get(), tunablekD.get(), tunablekG.get());
     }
@@ -204,12 +204,12 @@ public class HoodedShooter implements Mechanism {
     }
 
     private final DCMotorSim sim_simModel = new DCMotorSim(
-        Models.singleJointedArmFromPhysicalConstants(
+        Models.angularPositionFromPhysicalConstants(
             DCMotor.getKrakenX60Foc(1), 0.001, ratio
         ),
         DCMotor.getKrakenX60Foc(1)
     );
-    public void simulationInit() {
+    public void simulationStart() {
         var sim_hood = m_hood.getSimState();
         sim_hood.setMotorType(TalonFXSimState.MotorType.KrakenX60);
     }

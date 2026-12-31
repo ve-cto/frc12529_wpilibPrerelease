@@ -127,7 +127,7 @@ public class MechanismElevatorTemplate implements Mechanism {
 
         if (RobotBase.isSimulation()) {
             DCMotor gearbox = DCMotor.getKrakenX60(numMotors);
-            LinearSystem<N2, N1, N2> plant = Models.elevatorFromPhysicalConstants(
+            LinearSystem<N2, N1, N2> plant = Models.linearPositionFromPhysicalConstants(
                 gearbox,
                 carriageMass.in(Kilograms),
                 drumRadius.in(Meters),

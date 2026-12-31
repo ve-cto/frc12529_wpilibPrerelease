@@ -148,7 +148,7 @@ public class MechanismFlywheelTemplate implements Mechanism {
         devices.add(entry);
         if (RobotBase.isSimulation()) {
             simDeviceEntry sEntry = new simDeviceEntry(
-                new FlywheelSim(Models.flywheelFromPhysicalConstants(DCMotor.getKrakenX60(1), this.inertia, ratio), 
+                new FlywheelSim(Models.angularVelocityFromPhysicalConstants(DCMotor.getKrakenX60(1), this.inertia, ratio), 
                 DCMotor.getKrakenX60(1)), device.getSimState(),
                 ratio
             );

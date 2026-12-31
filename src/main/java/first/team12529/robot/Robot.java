@@ -68,7 +68,7 @@ public class Robot extends OpModeRobot {
 	private Trigger t_enabled = new Trigger(() -> RobotState.isEnabled());
 	private Trigger t_estopped = new Trigger(() -> RobotState.isEStopped());
 	private Trigger t_dsattached = new Trigger(() -> RobotState.isDSAttached());
-	private Trigger t_rslstate = new Trigger(() -> RobotController.getRSLState());
+	// private Trigger t_rslstate = new Trigger(() -> RobotController.getRSLState()); // culled in commit 1fe4ad6ed64b1745da2ec6f2cee6a3699a4ed2b2
 	private Trigger t_brownedout = new Trigger(() -> RobotController.isBrownedOut());
 	
 	public Robot() {

@@ -48,7 +48,7 @@ import org.wpilib.math.numbers.N3;
 
 // import org.wpilib.wpilib.DriverStation;
 // import org.wpilib.wpilibj.smartdashboard.SmartDashboard;
-// import org.wpilib.wpilibj.DriverStation.Alliance;
+// import org.wpilib.wpilibj.Alliance;
 import org.wpilib.system.Notifier;
 // import org.wpilib.wpilibj.RobotController;
 // import org.wpilib.wpilibj2.command.Command;
@@ -255,16 +255,16 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Me
     //         builder.setSmartDashboardType("SwerveDrive");
     
     //         builder.addDoubleProperty("Front Left Angle", () -> getModule(0).getCurrentState().angle.getRadians(), null);
-    //         builder.addDoubleProperty("Front Left Velocity", () -> getModule(0).getCurrentState().speedMetersPerSecond, null);
+    //         builder.addDoubleProperty("Front Left Velocity", () -> getModule(0).getCurrentState().velocity, null);
     
     //         builder.addDoubleProperty("Front Right Angle", () -> getModule(1).getCurrentState().angle.getRadians(), null);
-    //         builder.addDoubleProperty("Front Right Velocity", () -> getModule(1).getCurrentState().speedMetersPerSecond, null);
+    //         builder.addDoubleProperty("Front Right Velocity", () -> getModule(1).getCurrentState().velocity, null);
     
     //         builder.addDoubleProperty("Back Left Angle", () -> getModule(2).getCurrentState().angle.getRadians(), null);
-    //         builder.addDoubleProperty("Back Left Velocity", () -> getModule(2).getCurrentState().speedMetersPerSecond, null);
+    //         builder.addDoubleProperty("Back Left Velocity", () -> getModule(2).getCurrentState().velocity, null);
     
     //         builder.addDoubleProperty("Back Right Angle", () -> getModule(3).getCurrentState().angle.getRadians(), null);
-    //         builder.addDoubleProperty("Back Right Velocity", () -> getModule(3).getCurrentState().speedMetersPerSecond, null);
+    //         builder.addDoubleProperty("Back Right Velocity", () -> getModule(3).getCurrentState().velocity, null);
     
     //         builder.addDoubleProperty("Robot Angle", () -> getState().Pose.getRotation().getRadians(), null);
     //     }
@@ -282,7 +282,6 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Me
             kCANUtil.registerDevice("Swerve_FrontRightDriveMotor", this.getModule(1).getDriveMotor().getDeviceID(), this.getModule(1).getDriveMotor().getNetwork(), CANUtil.DeviceType.TalonFX, this.getModule(1).getDriveMotor());
             kCANUtil.registerDevice("Swerve_FrontRightSteerMotor", this.getModule(1).getSteerMotor().getDeviceID(), this.getModule(1).getSteerMotor().getNetwork(), CANUtil.DeviceType.TalonFX, this.getModule(1).getSteerMotor());
             kCANUtil.registerDevice("Swerve_FrontRightEncoder",     this.getModule(1).getEncoder().getDeviceID(), this.getModule(1).getEncoder().getNetwork(), CANUtil.DeviceType.CANcoder, this.getModule(1).getEncoder());
-            
             // Back Left
             kCANUtil.registerDevice("Swerve_BackLeftDriveMotor",  this.getModule(2).getDriveMotor().getDeviceID(), this.getModule(2).getDriveMotor().getNetwork(), CANUtil.DeviceType.TalonFX, this.getModule(2).getDriveMotor());
             kCANUtil.registerDevice("Swerve_BackLeftSteerMotor",  this.getModule(2).getSteerMotor().getDeviceID(), this.getModule(2).getSteerMotor().getNetwork(), CANUtil.DeviceType.TalonFX, this.getModule(2).getSteerMotor());
@@ -293,7 +292,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Me
             kCANUtil.registerDevice("Swerve_BackRightSteerMotor", this.getModule(3).getSteerMotor().getDeviceID(), this.getModule(3).getSteerMotor().getNetwork(), CANUtil.DeviceType.TalonFX, this.getModule(3).getSteerMotor());
             kCANUtil.registerDevice("Swerve_BackRightEncoder",     this.getModule(3).getEncoder().getDeviceID(), this.getModule(3).getEncoder().getNetwork(), CANUtil.DeviceType.CANcoder, this.getModule(3).getEncoder());
             
-            kCANUtil.registerDevice("Swerve_Pigeon", this.getPigeon2().getDeviceID(), this.getPigeon2().getNetwork(), CANUtil.DeviceType.Pigeon, this.getPigeon2());
+            kCANUtil.registerDevice("Swerve_Pigeon", this.getPigeon().getDeviceID(), this.getPigeon().getNetwork(), CANUtil.DeviceType.Pigeon, this.getPigeon());
             
         } catch (Exception ex) {
             System.out.print("Failed to register swerve devices to CANUtil: " + ex.getStackTrace());
@@ -307,9 +306,9 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Me
     //             () -> getState().Pose,   // Supplier of current robot pose
     //             this::resetPose,         // Consumer for seeding pose against auto
     //             () -> getState().Speeds, // Supplier of current robot speeds
-    //             // Consumer of ChassisSpeeds and feedforwards to drive the robot
+    //             // Consumer of ChassisVelocities and feedforwards to drive the robot
     //             (speeds, feedforwards) -> setControl(
-    //                 m_pathApplyRobotSpeeds.withSpeeds(ChassisSpeeds.discretize(speeds, 0.020))
+    //                 m_pathApplyRobotSpeeds.withSpeeds(ChassisVelocities.discretize(speeds, 0.020))
     //                     .withWheelForceFeedforwardsX(feedforwards.robotRelativeForcesXNewtons())
     //                     .withWheelForceFeedforwardsY(feedforwards.robotRelativeForcesYNewtons())
     //             ),
@@ -321,11 +320,11 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Me
     //             ),
     //             config,
     //             // Assume the path needs to be flipped for Red vs Blue, this is normally the case
-    //             () -> DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red,
+    //             () -> MatchState.getAlliance().orElse(Alliance.BLUE) == Alliance.RED,
     //             this // Subsystem for requirements
     //         );
     //     } catch (Exception ex) {
-    //         DriverStation.reportError("Failed to load PathPlanner config and configure AutoBuilder", ex.getStackTrace());
+    //         DriverStationErrors.reportError("Failed to load PathPlanner config and configure AutoBuilder", ex.getStackTrace());
     //     }
     // }
     
@@ -388,7 +387,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Me
         */
         if (!m_hasAppliedOperatorPerspective || RobotState.isDisabled()) {
             MatchState.getAlliance().ifPresent(allianceColor -> {
-                setOperatorForwardDirection(
+                setOperatorForwardDirectionCustom(
                     allianceColor == Alliance.RED
                         ? kRedAlliancePerspectiveRotation
                         : kBlueAlliancePerspectiveRotation
@@ -472,7 +471,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Me
     //     };
     
     //     // If we're on blue we need to flip these.
-    //     // if (DriverStation.getAlliance().orElse(Alliance.Red) == Alliance.Blue) {
+    //     // if (MatchState.getAlliance().orElse(Alliance.RED) == Alliance.BLUE) {
     //     //     map[0] = -map[0];
     //     //     map[1] = -map[1];
     //     // }
@@ -497,17 +496,17 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Me
     
     //     double theta = Math.atan2(targetYRelative, targetXRelative);
     //     Rotation2d targetRotation2d = new Rotation2d(theta);
-    //     SmartDashboard.putNumber("Theta", theta);
+    //     Telemetry.log("Theta", theta);
     
     //     // Rotation2d targetRotation2d = Math.sqrt(targetPose.getX() * targetPose.getX() + targetPose.getY() * targetPose.getY()) > 0.01 ? new Rotation2d(targetPose.getY(), targetPose.getX()) : currentPose.getRotation();
     
     //     // Rotation2d rotError = targetRotation2d.minus(currentPose.getRotation());
     //     Rotation2d rotError = currentPose.getRotation().minus(targetRotation2d);
     //     this.angleError = rotError.getRadians();
-    //     // SmartDashboard.putNumber("Angle Error", this.angleError);
+    //     // Telemetry.log("Angle Error", this.angleError);
     
     //     double calc = pointRotationPidController.calculate(0.0, angleError);
-    //     // SmartDashboard.putNumber("Calculated Output", calc);
+    //     // Telemetry.log("Calculated Output", calc);
     
     //     double minmax = Math.max(-0.8, Math.min(0.8, calc));
     
@@ -537,8 +536,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Me
         Translation2d targetPoseRelative = targetPose.getTranslation().minus(curPose.getTranslation());
         Rotation2d targetRotationRelative = new Rotation2d(Math.atan2(-targetPoseRelative.getY(), -targetPoseRelative.getX()));
         // Rotation2d rotError = curPose.getRotation().minus(targetRotationRelative);
-        // SmartDashboard.putNumber("rotError", rotError.getDegrees());
-        // SmartDashboard.putNumber("targetRotationRel", targetRotationRelative.getDegrees());
+        // Telemetry.log("rotError", rotError.getDegrees());
+        // Telemetry.log("targetRotationRel", targetRotationRelative.getDegrees());
         this.setControl(
             point.withVelocityX(velX)
             .withVelocityY(velY)
@@ -551,8 +550,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Me
         offset = offset - curPose.getRotation().getDegrees();
         offset = Math.toRadians(normalizeDegrees(offset));
         // double offset2 = Math.toDegrees(curPose.getRotation().getRadians())-offset;
-        // SmartDashboard.putNumber("currposeradians", curPose.getRotation().getRadians());
-        // SmartDashboard.putNumber("pointoffset", offset);
+        // Telemetry.log("currposeradians", curPose.getRotation().getRadians());
+        // Telemetry.log("pointoffset", offset);
         return offset;
     }
     
@@ -568,8 +567,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Me
         }
         
         // Rotation2d rotError = curPose.getRotation().minus(targetRotationRelative);
-        // SmartDashboard.putNumber("rotError", rotError.getDegrees());
-        // SmartDashboard.putNumber("targetRotationRel", targetRotationRelative.getDegrees());
+        // Telemetry.log("rotError", rotError.getDegrees());
+        // Telemetry.log("targetRotationRel", targetRotationRelative.getDegrees());
         // double offset = targetRotationRelative.getRadians() - curPose.getRotation().getRadians();
         // double offset = Math.abs(targetRotationRelative.getRadians());
         // double offset = Math.toDegrees(Math.acos((-targetPoseRelative.getX()*curPose.getRotation().getSin() - targetPoseRelative.getY()*curPose.getRotation().getCos()) / targetPoseRelative.getNorm()));
@@ -577,8 +576,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Me
         offset = offset - curPose.getRotation().getRadians();
         offset = normalizeRadians(offset);
         // double offset2 = Math.toDegrees(curPose.getRotation().getRadians())-offset;
-        // SmartDashboard.putNumber("currposeradians", curPose.getRotation().getRadians());
-        // SmartDashboard.putNumber("pointoffset", offset);
+        // Telemetry.log("currposeradians", curPose.getRotation().getRadians());
+        // Telemetry.log("pointoffset", offset);
         this.setControl(
             point.withVelocityX(velX)
             .withVelocityY(velY)
@@ -601,8 +600,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Me
                 }
                 
                 // Rotation2d rotError = curPose.getRotation().minus(targetRotationRelative);
-                // SmartDashboard.putNumber("rotError", rotError.getDegrees());
-                // SmartDashboard.putNumber("targetRotationRel", targetRotationRelative.getDegrees());
+                // Telemetry.log("rotError", rotError.getDegrees());
+                // Telemetry.log("targetRotationRel", targetRotationRelative.getDegrees());
                 // double offset = targetRotationRelative.getRadians() - curPose.getRotation().getRadians();
                 // double offset = Math.abs(targetRotationRelative.getRadians());
                 // double offset = Math.toDegrees(Math.acos((-targetPoseRelative.getX()*curPose.getRotation().getSin() - targetPoseRelative.getY()*curPose.getRotation().getCos()) / targetPoseRelative.getNorm()));
@@ -610,8 +609,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Me
                 offset = offset - curPose.getRotation().getRadians();
                 offset = normalizeRadians(offset);
                 // double offset2 = Math.toDegrees(curPose.getRotation().getRadians())-offset;
-                // SmartDashboard.putNumber("currposeradians", curPose.getRotation().getRadians());
-                // SmartDashboard.putNumber("pointoffset", offset);
+                // Telemetry.log("currposeradians", curPose.getRotation().getRadians());
+                // Telemetry.log("pointoffset", offset);
                 this.setControl(
                     point.withVelocityX(velX.getAsDouble())
                     .withVelocityY(velY.getAsDouble())
