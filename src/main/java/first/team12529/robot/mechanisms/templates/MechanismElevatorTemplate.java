@@ -48,7 +48,7 @@ import com.ctre.phoenix6.sim.TalonFXSimState;
 
 import first.team12529.robot.util.CANUtil;
 
-public class MechanismElevatorTemplate extends TalonFXMechanismTemplate {
+public abstract class MechanismElevatorTemplate extends TalonFXMechanismTemplate {
     // private final CANUtil kCANUtil = CANUtil.getInstance();
     // private final BetterAlerts bAlerts = BetterAlerts.getInstance();
     private final DigitalInput s_homeSwitch;

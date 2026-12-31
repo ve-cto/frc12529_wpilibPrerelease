@@ -4,60 +4,39 @@
 
 package first.team12529.robot;
 
-import com.ctre.phoenix6.CANBus;
-import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 
-import first.team12529.robot.Telemetry;
 import first.team12529.robot.generated.TunerConstants;
-import first.team12529.robot.mechanisms.Arm;
+import first.team12529.robot.mechanisms.AlgaePopperArm;
 import first.team12529.robot.mechanisms.CommandSwerveDrivetrain;
 import first.team12529.robot.mechanisms.Elevator;
-import first.team12529.robot.mechanisms.Feeder;
-import first.team12529.robot.mechanisms.HoodedShooter;
-import first.team12529.robot.mechanisms.Intake;
+import first.team12529.robot.mechanisms.EndEffector;
 import first.team12529.robot.mechanisms.Led;
-import first.team12529.robot.mechanisms.Shooter;
-import first.team12529.robot.mechanisms.Stopper;
-import first.team12529.robot.util.BetterAlerts;
+import first.team12529.robot.mechanisms.templates.AlgaePopperSpinner;
 import first.team12529.robot.util.CANUtil;
 import first.team12529.robot.util.FieldMap;
 import first.team12529.robot.util.OperatorConsole;
 
-import org.wpilib.command3.Command;
 import org.wpilib.command3.Scheduler;
 import org.wpilib.command3.Trigger;
-import org.wpilib.command3.button.CommandXboxController;
 import org.wpilib.command3.button.RobotModeTriggers;
-import org.wpilib.driverstation.DriverStation;
 import org.wpilib.driverstation.RobotState;
-import org.wpilib.driverstation.GenericHID.RumbleType;
-import org.wpilib.epilogue.Epilogue;
-import org.wpilib.epilogue.Logged;
 import org.wpilib.framework.OpModeRobot;
-import org.wpilib.hardware.bus.CANPort;
-import org.wpilib.math.geometry.Pose2d;
-import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.system.RobotController;
 
 import static org.wpilib.units.Units.*;
 
-import java.util.function.Supplier;
-
 public class Robot extends OpModeRobot {
 	public CANUtil kCANUtil = CANUtil.getInstance();
-	public Feeder m_feeder = new Feeder();
-	public Stopper m_stopper = new Stopper();
 	public CommandSwerveDrivetrain m_drivetrain = TunerConstants.createDrivetrain();
 	public Led m_led = new Led();
-	// public SimpleFlywheel m_flywheel = new SimpleFlywheel();
-	public Shooter m_shooter = new Shooter();
-	public HoodedShooter m_hood = new HoodedShooter();
 	public OperatorConsole operatorConsole = OperatorConsole.getInstance();
-	public Intake m_intake = new Intake();
 	public FieldMap fieldMap = new FieldMap();
+
 	public Elevator m_elevator = new Elevator();
-	public Arm m_arm = new Arm(); 
+	public EndEffector m_endEffector = new EndEffector();
+	public AlgaePopperArm m_AlgaePopperArm = new AlgaePopperArm();
+	public AlgaePopperSpinner m_AlgaePopperSpinner = new AlgaePopperSpinner();
 
 	private double MaxSpeed = TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired top speed
 	private double MaxAngularRate = RotationsPerSecond.of(Constants.Swerve.kMaxAngularRps).in(RadiansPerSecond); // max angular velocity
@@ -104,14 +83,14 @@ public class Robot extends OpModeRobot {
 		// m_flywheel.setGains(2, 0, 0, 0, 0);
 		// m_shooter.setGains(2, 0, 0, 0, 0);
 
-		operatorConsole.switch1().onTrue(m_shooter.setMechanismOverridden(() -> operatorConsole.switch1().getAsBoolean()));
-        operatorConsole.switch1().onFalse(m_shooter.setMechanismOverridden(() -> operatorConsole.switch1().getAsBoolean()));
+		// operatorConsole.switch1().onTrue(m_shooter.setMechanismOverridden(() -> operatorConsole.switch1().getAsBoolean()));
+        // operatorConsole.switch1().onFalse(m_shooter.setMechanismOverridden(() -> operatorConsole.switch1().getAsBoolean()));
 
-		operatorConsole.switch2().onTrue(m_elevator.setMechanismOverridden(() -> operatorConsole.switch2().getAsBoolean()));
-		operatorConsole.switch2().onFalse(m_elevator.setMechanismOverridden(() -> operatorConsole.switch2().getAsBoolean()));
+		// operatorConsole.switch2().onTrue(m_elevator.setMechanismOverridden(() -> operatorConsole.switch2().getAsBoolean()));
+		// operatorConsole.switch2().onFalse(m_elevator.setMechanismOverridden(() -> operatorConsole.switch2().getAsBoolean()));
 
-		operatorConsole.switch3().onTrue(m_arm.setMechanismOverridden(() -> operatorConsole.switch3().getAsBoolean()));
-		operatorConsole.switch3().onFalse(m_arm.setMechanismOverridden(() -> operatorConsole.switch3().getAsBoolean()));
+		// operatorConsole.switch3().onTrue(m_arm.setMechanismOverridden(() -> operatorConsole.switch3().getAsBoolean()));
+		// operatorConsole.switch3().onFalse(m_arm.setMechanismOverridden(() -> operatorConsole.switch3().getAsBoolean()));
 
 		// operatorConsole.switch4().onTrue(m_shooter.setMechanismOverridden(() -> operatorConsole.switch4().getAsBoolean()));
 		// operatorConsole.switch4().onFalse(m_shooter.setMechanismOverridden(() -> operatorConsole.switch4().getAsBoolean()));
@@ -124,28 +103,20 @@ public class Robot extends OpModeRobot {
 	public void robotPeriodic() {
 		Scheduler.getDefault().run();
 		kCANUtil.periodic();
-		m_feeder.periodic();
-		m_stopper.periodic();
 		m_led.periodic();
-		// m_shooter.periodic();
-		// m_flywheel.periodic();
-		m_shooter.periodic();
-		m_hood.periodic();
 		operatorConsole.periodic();
-		m_intake.periodic();
-		m_shooter.periodic();
-		// Epilogue.update(this);
+
 		m_elevator.periodic();
-		m_arm.periodic();
+		m_AlgaePopperArm.periodic();
+		m_AlgaePopperSpinner.periodic();
+		m_endEffector.periodic();
 	}
 
 	@Override
 	public void simulationPeriodic() {
-		m_shooter.simulationPeriodic();
-		// m_hood.simulationPeriodic();
-		m_feeder.simulationPeriodic();
-		m_intake.simulationPeriodic();
 		m_elevator.simulationPeriodic();
-		m_arm.simulationPeriodic();
+		m_AlgaePopperArm.simulationPeriodic();
+		m_AlgaePopperSpinner.simulationPeriodic();
+		m_endEffector.simulationPeriodic();
 	}
 }

@@ -37,16 +37,9 @@ import org.wpilib.math.shape.Rectangle2d;
 
 
 public class FieldMap {
-    private final Pose2d blueHubPose = new Pose2d(4.65, 4, new Rotation2d());
-    private final Pose2d redHubPose = new Pose2d(12, 4, new Rotation2d());
     private final Rectangle2d blueAllianceZoneRect = new Rectangle2d(new Pose2d(new Translation2d(2, 4), new Rotation2d()), 4, 8);
     private final Rectangle2d redAllianceZoneRect = new Rectangle2d(new Pose2d(new Translation2d(14.5, 4), new Rotation2d()), 4, 8);
-    private final Rectangle2d centerFieldZoneRect = new Rectangle2d(new Pose2d(new Translation2d(8.25, 4), new Rotation2d()), 8.5, 8);
-
-    private final Translation2d blueFuelHigh = new Translation2d(1, 6);
-    private final Translation2d blueFuelLow = new Translation2d(1, 2);
-    private final Translation2d redFuelHigh = new Translation2d(15, 6);
-    private final Translation2d redFuelLow = new Translation2d(15, 2);
+    private final Rectangle2d centerFieldZoneRect = new Rectangle2d(new Pose2d(new Translation2d(8.25, 4), new Rotation2d()), 8.5, 8); // TODO: field center transform
 
     public static enum FieldZone {
         RED,
@@ -56,30 +49,22 @@ public class FieldMap {
     }
     public Map<FieldZone, Rectangle2d> fieldZoneMap = new HashMap<>();
 
-    public static enum FieldPassPoint {
-        RED,
-        BLUE
+    // flat faces of the reef, as viewed from your driver station
+    public static enum ReefFace {
+        CLOSEMIDDLE,
+        CLOSELEFT,
+        CLOSERIGHT,
+        FARLEFT,
+        FARRIGHT,
+        FARMIDDLE,
+        CENTER
     }
-    public Map<FieldPassPoint, Collection<Translation2d>> fieldPassPointMap = new HashMap<>();
+    public Map<ReefFace, Pose2d> reefLocationsMap = new HashMap<>();
 
     public FieldMap() {
         fieldZoneMap.put(FieldZone.RED, redAllianceZoneRect);
         fieldZoneMap.put(FieldZone.BLUE, blueAllianceZoneRect);
         fieldZoneMap.put(FieldZone.CENTER, centerFieldZoneRect);
-
-        fieldPassPointMap.put(FieldPassPoint.RED, Arrays.asList(redFuelHigh, redFuelLow));
-        fieldPassPointMap.put(FieldPassPoint.BLUE, Arrays.asList(blueFuelHigh, blueFuelLow));
-    }
-
-    public Translation2d getNearestPassPoint(Translation2d origin) {    
-        switch (getAlliance()) {
-            case Alliance.RED:
-                return origin.nearest(fieldPassPointMap.get(FieldPassPoint.RED));
-            case Alliance.BLUE:
-                return origin.nearest(fieldPassPointMap.get(FieldPassPoint.BLUE));
-            default:
-                return new Translation2d(); // TOOD: report error instead
-        }
     }
 
     private Alliance getAlliance() {
@@ -88,13 +73,6 @@ public class FieldMap {
             return Alliance.RED;
         }
         return alliance.get();
-    }
-
-    public Pose2d getHubPose() {
-        return switch (getAlliance()) {
-            case Alliance.RED -> redHubPose;
-            case Alliance.BLUE -> blueHubPose;
-        };
     }
 
     public boolean isInZone(Translation2d transform, FieldZone zone) {

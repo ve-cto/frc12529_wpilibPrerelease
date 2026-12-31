@@ -49,7 +49,7 @@ import com.ctre.phoenix6.sim.TalonFXSimState;
 import first.team12529.robot.util.BetterAlerts;
 import first.team12529.robot.util.CANUtil;
 
-public class MechanismArmTemplate extends TalonFXMechanismTemplate {
+public abstract class MechanismArmTemplate extends TalonFXMechanismTemplate {
     // private final CANUtil kCANUtil = CANUtil.getInstance();
     // private final BetterAlerts bAlerts = BetterAlerts.getInstance();
     private final DigitalInput s_homeSwitch;
@@ -82,9 +82,17 @@ public class MechanismArmTemplate extends TalonFXMechanismTemplate {
 
     private final SingleJointedArmSim asim;
 
-    /*
-    * in this case, the arm starts and is homed at minAngle, probably where a limit switch is.
-    */
+    /**
+     * Create a new MechanismArmTemplate.
+     * @param name Name of the mechanism.
+     * @param homeSwitchId Digital Input ID of the connected endstop used for homing.
+     * @param numMotors Number of motors connected to this mechanism.
+     * @param inertia Inertia of the mechanism for Simulation.
+     * @param gearing Gearing of the motors to the mechanism.
+     * @param armLength Length of the mechanisms' arm outwards from its' pivot point.
+     * @param minAngle Minimum angle of the arm (homing position) relative to the horizontal.
+     * @param maxAngle Maximum angle of the arm relative to the horizontal.
+     */
     public MechanismArmTemplate(String name, int homeSwitchId, int numMotors, double inertia, double gearing, Distance armLength, Angle minAngle, Angle maxAngle) {
         super(name);
         this.numMotors = numMotors;
@@ -95,7 +103,7 @@ public class MechanismArmTemplate extends TalonFXMechanismTemplate {
         this.maxAngle = maxAngle;
 
         this.s_homeSwitch = new DigitalInput(homeSwitchId);
-        tunablekP = Tunables.addDouble(name + "/kP", 4.0);
+        tunablekP = Tunables.addDouble(name + "/kP", 4.0); //TODO: not do this lol
         tunablekI = Tunables.addDouble(name + "/kI", 0.25);
         tunablekD = Tunables.addDouble(name + "/kD", 0.0);
         tunablekG = Tunables.addDouble(name + "/kG", 0.015);

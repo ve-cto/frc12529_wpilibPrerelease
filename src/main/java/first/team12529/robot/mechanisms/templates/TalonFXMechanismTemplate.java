@@ -19,7 +19,7 @@ import com.ctre.phoenix6.sim.TalonFXSimState;
 import first.team12529.robot.util.BetterAlerts;
 import first.team12529.robot.util.CANUtil;
 
-public class TalonFXMechanismTemplate implements Mechanism {
+public abstract class TalonFXMechanismTemplate implements Mechanism {
     public final CANUtil kCANUtil = CANUtil.getInstance();
     public final BetterAlerts bAlerts = BetterAlerts.getInstance();
 
@@ -64,6 +64,8 @@ public class TalonFXMechanismTemplate implements Mechanism {
      * @implNote Override this method!
      */
     protected void onMechanismOverrideActivated() {}
+
+    public abstract void periodic();
 
     public Command setMechanismOverridden(BooleanSupplier val) {
         return run(coroutine -> {

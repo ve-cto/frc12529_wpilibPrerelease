@@ -57,7 +57,7 @@ import org.wpilib.tunable.Tunables;
 import org.wpilib.units.measure.AngularVelocity;
 import org.wpilib.units.measure.Voltage;
 
-public class MechanismFlywheelTemplate extends TalonFXMechanismTemplate {
+public abstract class MechanismFlywheelTemplate extends TalonFXMechanismTemplate {
     // private final CANUtil kCANUtil = CANUtil.getInstance();
     // private final BetterAlerts bAlerts = BetterAlerts.getInstance();
 
