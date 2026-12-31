@@ -11,9 +11,11 @@ import static org.wpilib.units.Units.Volts;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 import org.wpilib.command3.Command;
 import org.wpilib.command3.Mechanism;
+import org.wpilib.command3.Scheduler;
 import org.wpilib.command3.Trigger;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.hardware.discrete.DigitalInput;
@@ -76,6 +78,9 @@ public class MechanismElevatorTemplate implements Mechanism {
     private final TunableDouble tunablekV;
     private final TunableDouble tunablekA;
     private final TunableBoolean tunableApplyGains;
+
+    private volatile boolean isMechanismOverridden = false;
+    private final int mechanismOverriddenAlertId = bAlerts.newAlert("", Level.HIGH, "Mechanism Overrides");
     
     private final Mass carriageMass;
     private final Distance drumRadius;
@@ -137,6 +142,7 @@ public class MechanismElevatorTemplate implements Mechanism {
         } else {
             this.esim = null;
         }
+        bAlerts.setAlert(mechanismOverriddenAlertId, false);
     }
 
     /**
@@ -236,6 +242,7 @@ public class MechanismElevatorTemplate implements Mechanism {
      * @param height Height setpoint relative to home.
      */
     private void _goToHeight(Distance height) {
+        if (isMechanismOverridden()) return;
         Angle targetRotations = Rotations.of(height.in(Meters) * kRotationsPer1M.in(Rotations));
         distanceSetpoint = height;
         angleSetpoint = targetRotations;
@@ -282,10 +289,11 @@ public class MechanismElevatorTemplate implements Mechanism {
      */
     public Command home() {
         return run(coroutine -> {
+            if (isMechanismOverridden()) return;
             if (RobotBase.isReal()) {
                 Timer timeout = Timer.createStarted();
                 
-                while (!(getRawHomeSwitch() || timeout.hasElapsed(3))) {
+                while (!isMechanismOverridden() && !(getRawHomeSwitch() || timeout.hasElapsed(3))) {
                     synchronized (devices) {
                         for (deviceEntry entry : devices) {
                             entry.device.setVoltage(homingVoltage);
@@ -293,6 +301,7 @@ public class MechanismElevatorTemplate implements Mechanism {
                     }  
                     coroutine.yield();
                 }
+                if (isMechanismOverridden()) return;
                 synchronized (devices) {
                         for (deviceEntry entry : devices) {
                             entry.device.setControl(c_staticBrake);
@@ -329,11 +338,18 @@ public class MechanismElevatorTemplate implements Mechanism {
      */
     public Command staticBrake() {
         return run(coroutine -> {
-            synchronized (devices) {
-            for (deviceEntry entry : devices) {
-                entry.device.setControl(c_staticBrake);
+            while (true) {
+                if (isMechanismOverridden()) {
+                    coroutine.yield();
+                    continue;
+                }
+                synchronized (devices) {
+                    for (deviceEntry entry : devices) {
+                        entry.device.setControl(c_staticBrake);
+                    }
+                }
+                coroutine.yield();
             }
-        }
         }).named(name + ".staticBrake");
     }
 
@@ -343,11 +359,14 @@ public class MechanismElevatorTemplate implements Mechanism {
      */
     public Command coast() {
         return run(coroutine -> {
-            synchronized (devices) {
-            for (deviceEntry entry : devices) {
-                entry.device.setControl(c_coastOut);
+            while (true) {
+                synchronized (devices) {
+                    for (deviceEntry entry : devices) {
+                        entry.device.setControl(c_coastOut);
+                    }
+                }
+                coroutine.yield();
             }
-        }
         }).named(name + ".coast");
     }
 
@@ -480,6 +499,27 @@ public class MechanismElevatorTemplate implements Mechanism {
                 entry.device.getConfigurator().apply(config);
             }
         }
+    }
+
+    private void _setMechanismOverridden(boolean overridden) {
+        boolean wasOverridden = isMechanismOverridden;
+        this.isMechanismOverridden = overridden;
+        bAlerts.setAlertContents(mechanismOverriddenAlertId, overridden ? String.format("Mechanism %s of type MechanismFlywheelTemplate is currently overridden and will not accept commands that affect motion.", name) : "");
+
+        bAlerts.setAlert(mechanismOverriddenAlertId, overridden);
+        if (overridden && !wasOverridden) {
+            Scheduler.getDefault().schedule(coast());
+        }
+    }
+
+    public Command setMechanismOverridden(BooleanSupplier val) {
+        return run(coroutine -> {
+            this._setMechanismOverridden(val.getAsBoolean());
+        }).named(name + ".setMechanismOverridden");
+    }
+
+    public boolean isMechanismOverridden() {
+        return isMechanismOverridden;
     }
 
     public void simulationPeriodic() {

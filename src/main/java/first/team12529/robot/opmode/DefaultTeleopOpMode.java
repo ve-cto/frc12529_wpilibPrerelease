@@ -66,11 +66,12 @@ public class DefaultTeleopOpMode extends PeriodicOpMode {
         // );
 
         // primaryJoystick.a().whileTrue(shootAtTarget);
-        primaryJoystick.a().whileTrue(robot.m_arm.goToAngle(() -> Degrees.of(30)));
-        primaryJoystick.b().whileTrue(robot.m_arm.goToAngle(() -> Degrees.of(-30)));
+        // primaryJoystick.a().whileTrue(robot.m_arm.goToAngle(() -> Degrees.of(30)));
+        // primaryJoystick.b().whileTrue(robot.m_arm.goToAngle(() -> Degrees.of(-30)));
 
         primaryJoystick.x().whileTrue(
-            robot.m_arm.goToAngle(() -> Degrees.of((primaryJoystick.getRightTrigger() * 90) - 45))
+            // robot.m_arm.goToAngle(() -> Degrees.of((primaryJoystick.getRightTrigger() * 90) - 45))
+            robot.m_shooter.setMechanismVelocity(() -> RotationsPerSecond.of(50))
         );
 
         robot.m_arm.setDefaultCommand(robot.m_arm.staticBrake());

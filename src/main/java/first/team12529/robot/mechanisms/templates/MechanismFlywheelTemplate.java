@@ -30,6 +30,7 @@ import static org.wpilib.units.Units.Volts;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 
@@ -41,6 +42,7 @@ import com.ctre.phoenix6.configs.Slot0Configs;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.CoastOut;
 import com.ctre.phoenix6.controls.VelocityVoltage;
+import com.ctre.phoenix6.ffi.StatusSignalNative.return_values_t;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.FeedbackSensorSourceValue;
 import com.ctre.phoenix6.signals.InvertedValue;
@@ -51,6 +53,7 @@ import first.team12529.robot.util.CANUtil;
 
 import org.wpilib.command3.Command;
 import org.wpilib.command3.Mechanism;
+import org.wpilib.command3.Scheduler;
 import org.wpilib.command3.Trigger;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.math.filter.LinearFilter;
@@ -92,6 +95,8 @@ public class MechanismFlywheelTemplate implements Mechanism {
     private final TunableDouble tunablekV;
     private final TunableBoolean tunableApplyGains;
 
+    private volatile boolean isMechanismOverridden = false;
+    private final int mechanismOverriddenAlertId = bAlerts.newAlert("", Level.HIGH, "Mechanism Overrides");
     
     public MechanismFlywheelTemplate(String name, int numMotors, double ratio, double J) {
         this.name = name;
@@ -104,6 +109,7 @@ public class MechanismFlywheelTemplate implements Mechanism {
         tunablekS = Tunables.addDouble(name + "/kS", 0.0);
         tunablekV = Tunables.addDouble(name + "/kV", 0.0);
         tunableApplyGains = Tunables.addBoolean(name + "/Apply Gains", false);
+        bAlerts.setAlert(mechanismOverriddenAlertId, false);
     }
 
     private record deviceEntry( //TODO: device config in here like MechanismArmTemplate
@@ -163,6 +169,7 @@ public class MechanismFlywheelTemplate implements Mechanism {
      * @param volt Voltage output.
      */
     public void setAllVoltage(Voltage volt) {
+        if (isMechanismOverridden()) return;
         synchronized (devices) {
             for (deviceEntry entry : devices) {
                 entry.device.setVoltage(volt);
@@ -185,6 +192,7 @@ public class MechanismFlywheelTemplate implements Mechanism {
      * @param throttle Throttle output in the range of -1 to 1.
      */
     public void setAllThrottle(double throttle) {
+        if (isMechanismOverridden()) return;
         synchronized (devices) {
             for (deviceEntry entry : devices) {
                 entry.device.setThrottle(throttle);
@@ -262,7 +270,7 @@ public class MechanismFlywheelTemplate implements Mechanism {
                 }
                 coroutine.yield();
             }
-        }).named("SimpleFlywheel.stop");
+        }).named("SimpleFlywheel.coast");
     }
 
     //TODO: make more like MechanismArmTemplate with consumers
@@ -317,17 +325,17 @@ public class MechanismFlywheelTemplate implements Mechanism {
         return new Trigger(() -> getMechanismVelocity().isNear(getVelocitySetpoint(), tolerance));
     }
 
-    public boolean _isAtSetpoint(AngularVelocity tolerance) {
-        AngularVelocity t = RotationsPerSecond.of(0);
-        synchronized (devices) {
-            for (deviceEntry entry : devices) {
-                t = t.plus(entry.device.getVelocity().getValue());
-            }
-        }
-        t = t.div(numMotors); //TODO: add in constructor
+    // private boolean _isAtSetpoint(AngularVelocity tolerance) {
+    //     AngularVelocity t = RotationsPerSecond.of(0);
+    //     synchronized (devices) {
+    //         for (deviceEntry entry : devices) {
+    //             t = t.plus(entry.device.getVelocity().getValue());
+    //         }
+    //     }
+    //     t = t.div(numMotors);
 
-        return t.isNear(getVelocitySetpoint(), tolerance);
-    }
+    //     return t.isNear(getVelocitySetpoint(), tolerance);
+    // }
 
     /**
      * Publish statistics to NetworkTables. 
@@ -335,7 +343,7 @@ public class MechanismFlywheelTemplate implements Mechanism {
      */
     public void telemetrize() {
         mechanismVelocityFilteredValue = RotationsPerSecond.of(mechanismVelocityFilter.calculate(getUnfilteredMechanismVelocity().in(RotationsPerSecond)));
-        
+
         if (tunableApplyGains.getAsBoolean()) {
             tunableApplyGains.set(false);
             setGains(tunablekP.get(), tunablekI.get(), tunablekD.get(), tunablekS.get(), tunablekV.get());
@@ -361,12 +369,34 @@ public class MechanismFlywheelTemplate implements Mechanism {
      * @param vel Velocity setpoint relative to 0.
      */
     private void _setMechanismVelocity(AngularVelocity vel) {
+        if (isMechanismOverridden()) return;
         mechanismVelocitySetpoint = vel;
         synchronized (devices) {
             for (deviceEntry device : devices) {
                 device.device.setControl(c_velocityVoltage.withVelocity(vel));
             }
         }
+    }
+
+    private void _setMechanismOverridden(boolean overridden) {
+        boolean wasOverridden = isMechanismOverridden;
+        this.isMechanismOverridden = overridden;
+        bAlerts.setAlertContents(mechanismOverriddenAlertId, overridden ? String.format("Mechanism %s of type MechanismFlywheelTemplate is currently overridden and will not accept commands that affect motion.", name) : "");
+
+        bAlerts.setAlert(mechanismOverriddenAlertId, overridden);
+        if (overridden && !wasOverridden) {
+            Scheduler.getDefault().schedule(coast());
+        }
+    }
+
+    public Command setMechanismOverridden(BooleanSupplier val) {
+        return run(coroutine -> {
+            this._setMechanismOverridden(val.getAsBoolean());
+        }).named(name + ".setMechanismOverridden");
+    }
+
+    public boolean isMechanismOverridden() {
+        return isMechanismOverridden;
     }
 
     public void simulationPeriodic() {

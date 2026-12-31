@@ -78,19 +78,19 @@ public class Robot extends OpModeRobot {
 		t_estopped.onTrue(m_led.estop());
 
 		t_dsattached.whileFalse(
-			operatorConsole.report(0, 2)	
+			operatorConsole.report(0)
 		);
 		RobotModeTriggers.disabled().and(t_estopped.negate()).whileTrue(
-			operatorConsole.report(2, 2)
+			operatorConsole.report(2)
 		);
 		t_estopped.whileTrue(
-			operatorConsole.report(1, 1)
+			operatorConsole.report(1)
 		);
 		RobotModeTriggers.autonomous().and(t_enabled).whileTrue(
-			operatorConsole.report(3, 0)
+			operatorConsole.report(3)
 		);
 		RobotModeTriggers.teleop().and(t_enabled).whileTrue(
-			operatorConsole.report(4, 0)
+			operatorConsole.report(4)
 		);
 
 		RobotModeTriggers.disabled().whileTrue(
@@ -103,6 +103,21 @@ public class Robot extends OpModeRobot {
 		// m_flywheel.addDevice("ShooterR", Constants.Hardware.kShooterRId, new CANBus(CANPort.CAN_S0), InvertedValue.CounterClockwise_Positive, 1);
 		// m_flywheel.setGains(2, 0, 0, 0, 0);
 		m_shooter.setGains(2, 0, 0, 0, 0);
+
+		operatorConsole.switch1().onTrue(m_shooter.setMechanismOverridden(() -> operatorConsole.switch1().getAsBoolean()));
+        operatorConsole.switch1().onFalse(m_shooter.setMechanismOverridden(() -> operatorConsole.switch1().getAsBoolean()));
+
+		operatorConsole.switch2().onTrue(m_elevator.setMechanismOverridden(() -> operatorConsole.switch2().getAsBoolean()));
+		operatorConsole.switch2().onFalse(m_elevator.setMechanismOverridden(() -> operatorConsole.switch2().getAsBoolean()));
+
+		operatorConsole.switch3().onTrue(m_arm.setMechanismOverridden(() -> operatorConsole.switch3().getAsBoolean()));
+		operatorConsole.switch3().onFalse(m_arm.setMechanismOverridden(() -> operatorConsole.switch3().getAsBoolean()));
+
+		// operatorConsole.switch4().onTrue(m_shooter.setMechanismOverridden(() -> operatorConsole.switch4().getAsBoolean()));
+		// operatorConsole.switch4().onFalse(m_shooter.setMechanismOverridden(() -> operatorConsole.switch4().getAsBoolean()));
+
+		// operatorConsole.switch5().onTrue(m_shooter.setMechanismOverridden(() -> operatorConsole.switch5().getAsBoolean()));
+		// operatorConsole.switch5().onFalse(m_shooter.setMechanismOverridden(() -> operatorConsole.switch5().getAsBoolean()));
 	}
 
 	@Override

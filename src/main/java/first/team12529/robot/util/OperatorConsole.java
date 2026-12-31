@@ -67,44 +67,44 @@ public class OperatorConsole implements Mechanism {
 		}).named("OverridePanel.report");
     }
     
-    public Command report(int status, double brightness) {
-		return run(coroutine -> {
-			while (true) {
-                controller.getHID().setRumble(RumbleType.RIGHT_RUMBLE, brightness);
-				controller.getHID().setRumble(RumbleType.LEFT_RUMBLE, (double) status / 255.0);
-				coroutine.wait(Seconds.of(3));
-			}
-		}).named("OverridePanel.report");
-	}
+    // public Command report(int status, double brightness) {
+	// 	return run(coroutine -> {
+	// 		while (true) {
+    //             controller.getHID().setRumble(RumbleType.RIGHT_RUMBLE, brightness);
+	// 			controller.getHID().setRumble(RumbleType.LEFT_RUMBLE, (double) status / 255.0);
+	// 			coroutine.wait(Seconds.of(3));
+	// 		}
+	// 	}).named("OverridePanel.report");
+	// }
 
-    public Trigger switch1() {
+    public Trigger button1() {
         return controller.faceLeft();
     }
-    public Trigger switch2() {
+    public Trigger button2() {
         return controller.faceDown();
     }
-    public Trigger switch3() {
+    public Trigger button3() {
         return controller.faceRight();
     }
-    public Trigger switch4() {
-        return controller.faceUp();
-    }
-    public Trigger switch5() {
-        return controller.leftBumper();
-    }
-    public Trigger switch6() {
-        return controller.rightBumper();
-    }
-    public Trigger switch7() {
+    public Trigger switch1() {
         return controller.leftStick();
     }
-    public Trigger switch8() {
+    public Trigger switch2() {
         return controller.rightStick();
     }
-    public DoubleSupplier axis1() {
-        return () -> controller.getLeftTrigger();
+    public Trigger switch3() {
+        return controller.faceUp();
     }
-    public DoubleSupplier axis2() {
-        return () -> controller.getRightTrigger();
+    public Trigger switch4() {
+        return controller.leftBumper();
     }
+    public Trigger switch5() {
+        return controller.rightBumper();
+    }
+    // public DoubleSupplier axis1() {
+    //     return () -> controller.getLeftTrigger();
+    // }
+    // public DoubleSupplier axis2() {
+    //     return () -> controller.getRightTrigger();
+    // }
 }

@@ -120,7 +120,7 @@ public class TrajectoryCalculator {
 
     /**
      * Get the required position and velocity targets for the hood and shooter for a given target.
-     * @param state Copy of {@link first.robot.subsystems.CommandSwerveDrivetrain} drive state
+     * @param state Copy of CommandSwerveDrivetrain SwerveDriveState
      * @param target Pose2d of real shooting target
      * @return Object[] of required hood angle degrees, shooter speed RPM, and virtual target location. 
      */

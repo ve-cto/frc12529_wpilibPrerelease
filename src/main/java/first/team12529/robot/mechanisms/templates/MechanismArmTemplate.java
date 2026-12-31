@@ -11,11 +11,13 @@ import static org.wpilib.units.Units.Volts;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import org.wpilib.command3.Command;
 import org.wpilib.command3.Mechanism;
+import org.wpilib.command3.Scheduler;
 import org.wpilib.command3.Trigger;
 import org.wpilib.framework.RobotBase;
 import org.wpilib.hardware.discrete.DigitalInput;
@@ -89,6 +91,9 @@ public class MechanismArmTemplate implements Mechanism {
 
     private volatile Angle angleSetpoint = Rotations.of(0);
 
+    private volatile boolean isMechanismOverridden = false;
+    private final int mechanismOverriddenAlertId = bAlerts.newAlert("", Level.HIGH, "Mechanism Overrides");
+
     private record deviceEntry(
         String name,
         TalonFX device,
@@ -135,6 +140,7 @@ public class MechanismArmTemplate implements Mechanism {
         } else {
             this.asim = null;
         }
+        bAlerts.setAlert(mechanismOverriddenAlertId, false);
     }
 
     /**
@@ -240,6 +246,7 @@ public class MechanismArmTemplate implements Mechanism {
      * @param angle Angle setpoint relative to the horizontal.
      */
     private void _goToAngle(Angle angle) {
+        if (isMechanismOverridden()) return;
         overrideSetpoint(angle);
         synchronized (devices) {
             for (deviceEntry entry : devices) {
@@ -366,10 +373,11 @@ public class MechanismArmTemplate implements Mechanism {
      */
     public Command home(Time timeout) {
         return run(coroutine -> {
+            if (isMechanismOverridden()) return;
             if (RobotBase.isReal()) {
                 Timer timeoutt = Timer.createStarted();
                 overrideSetpoint(minAngle);
-                while (!(getRawHomeSwitch() || timeoutt.hasElapsed(3))) {
+                while (!isMechanismOverridden() && !(getRawHomeSwitch() || timeoutt.hasElapsed(3))) {
                     synchronized (devices) {
                         for (deviceEntry entry : devices) {
                             entry.device.setVoltage(homingVoltage);
@@ -377,6 +385,7 @@ public class MechanismArmTemplate implements Mechanism {
                     }  
                     coroutine.yield();
                 }
+                if (isMechanismOverridden()) return;
                 synchronized (devices) {
                         for (deviceEntry entry : devices) {
                             entry.device.setControl(c_staticBrake);
@@ -414,6 +423,10 @@ public class MechanismArmTemplate implements Mechanism {
     public Command staticBrake() {
         return run(coroutine -> {
             while (true) {
+                if (isMechanismOverridden()) {
+                    coroutine.yield();
+                    continue;
+                }
                 synchronized (devices) {
                     for (deviceEntry entry : devices) {
                         entry.device.setControl(c_staticBrake);
@@ -501,6 +514,27 @@ public class MechanismArmTemplate implements Mechanism {
                 entry.device.getConfigurator().apply(entry.config);
             }
         }
+    }
+
+    private void _setMechanismOverridden(boolean overridden) {
+        boolean wasOverridden = isMechanismOverridden;
+        this.isMechanismOverridden = overridden;
+        bAlerts.setAlertContents(mechanismOverriddenAlertId, overridden ? String.format("Mechanism %s of type MechanismFlywheelTemplate is currently overridden and will not accept commands that affect motion.", name) : "");
+
+        bAlerts.setAlert(mechanismOverriddenAlertId, overridden);
+        if (overridden && !wasOverridden) {
+            Scheduler.getDefault().schedule(coast());
+        }
+    }
+
+    public Command setMechanismOverridden(BooleanSupplier val) {
+        return run(coroutine -> {
+            this._setMechanismOverridden(val.getAsBoolean());
+        }).named(name + ".setMechanismOverridden");
+    }
+
+    public boolean isMechanismOverridden() {
+        return isMechanismOverridden;
     }
 
     public void simulationPeriodic() {
