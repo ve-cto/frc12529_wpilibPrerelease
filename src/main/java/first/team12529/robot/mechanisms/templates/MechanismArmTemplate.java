@@ -68,12 +68,9 @@ import com.ctre.phoenix6.signals.GravityTypeValue;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.sim.ChassisReference;
 
-import first.team12529.robot.util.BetterAlerts;
 import first.team12529.robot.util.CANUtil;
 
 public abstract class MechanismArmTemplate extends TalonFXMechanismTemplate {
-    // private final CANUtil kCANUtil = CANUtil.getInstance();
-    // private final BetterAlerts bAlerts = BetterAlerts.getInstance();
     private final DigitalInput s_homeSwitch;
     private final Debouncer f_homeSwitchDebouncer = new Debouncer(0.015);
     private final Voltage homingVoltage = Volts.of(-1.5);
@@ -125,12 +122,12 @@ public abstract class MechanismArmTemplate extends TalonFXMechanismTemplate {
         this.maxAngle = maxAngle;
 
         this.s_homeSwitch = new DigitalInput(homeSwitchId);
-        tunablekP = Tunables.addDouble(name + "/kP", 4.0); //TODO: not do this lol
-        tunablekI = Tunables.addDouble(name + "/kI", 0.25);
+        tunablekP = Tunables.addDouble(name + "/kP", 0.0);
+        tunablekI = Tunables.addDouble(name + "/kI", 0.0);
         tunablekD = Tunables.addDouble(name + "/kD", 0.0);
-        tunablekG = Tunables.addDouble(name + "/kG", 0.015);
         tunablekS = Tunables.addDouble(name + "/kS", 0.0);
         tunablekV = Tunables.addDouble(name + "/kV", 0.0);
+        tunablekG = Tunables.addDouble(name + "/kG", 0.0);
         tunablekA = Tunables.addDouble(name + "/kA", 0.0);
         tunableApplyGains = Tunables.addBoolean(name + "/Apply Gains", false);
 
@@ -155,7 +152,7 @@ public abstract class MechanismArmTemplate extends TalonFXMechanismTemplate {
         f_homeSwitchDebouncer.calculate(getRawHomeSwitch());
         if (tunableApplyGains.getAsBoolean()) {
             tunableApplyGains.set(false);
-            setGains(tunablekP.get(), tunablekI.get(), tunablekD.get(), tunablekG.get(), tunablekS.get(), tunablekV.get(), tunablekA.get());
+            setGains(tunablekP.get(), tunablekI.get(), tunablekD.get(), tunablekS.get(), tunablekV.get(), tunablekG.get(), tunablekA.get());
         }
 
         Telemetry.log(name + "/isAtSetpoint", _isAtSetpoint(Degrees.of(5)));
@@ -214,7 +211,7 @@ public abstract class MechanismArmTemplate extends TalonFXMechanismTemplate {
         device.getConfigurator().apply(entry.config());
 
         devices.add(entry);
-        setGains(tunablekP.get(), tunablekI.get(), tunablekD.get(), tunablekG.get(), tunablekS.get(), tunablekV.get(), tunablekA.get());
+        setGains(tunablekP.get(), tunablekI.get(), tunablekD.get(), tunablekS.get(), tunablekV.get(), tunablekG.get(), tunablekA.get());
         kCANUtil.registerDevice(name, deviceId, bus, CANUtil.DeviceType.TalonFX, devices.get(id).device());
         if (!RobotBase.isReal()) {
             registerSimDevice(device, simOrientation);

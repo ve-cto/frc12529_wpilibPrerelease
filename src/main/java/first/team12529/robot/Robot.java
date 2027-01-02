@@ -79,6 +79,7 @@ public class Robot extends OpModeRobot {
 		);
 		
 		m_drivetrain.registerTelemetry(logger::telemeterize);
+		fieldMap.publishReefPoses();
 
 		// m_flywheel.addDevice("ShooterL", Constants.Hardware.kShooterLId, new CANBus(CANPort.CAN_S0), InvertedValue.Clockwise_Positive, 1);
 		// m_flywheel.addDevice("ShooterR", Constants.Hardware.kShooterRId, new CANBus(CANPort.CAN_S0), InvertedValue.CounterClockwise_Positive, 1);
@@ -114,11 +115,12 @@ public class Robot extends OpModeRobot {
 
 		m_led.periodic();
 		operatorConsole.periodic();
+		org.wpilib.telemetry.Telemetry.log("/Field/RobotPose", m_drivetrain.getPose());
 	}
 
 	@Override
 	public void simulationPeriodic() {
-		m_vision.simulationPeriodic(m_drivetrain.getStateCopy().Pose); //TODO: get pose that is unaffected by vision from drivetrain (or just skip vision processing completely while in sim which is what we're doing rn)
+		m_vision.simulationPeriodic(m_drivetrain.getPose()); //TODO: get pose that is unaffected by vision from drivetrain (or just skip vision processing completely while in sim which is what we're doing rn)
 		
 		m_elevator.simulationPeriodic();
 		m_AlgaePopperArm.simulationPeriodic();

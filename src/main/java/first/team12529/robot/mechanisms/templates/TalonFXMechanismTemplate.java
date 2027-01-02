@@ -139,14 +139,15 @@ public abstract class TalonFXMechanismTemplate implements Mechanism {
      * @param kV
      * @param kA
      */
-    public void setGains(double kP, double kI, double kD, double kG, double kS, double kV, double kA) {
+    public void setGains(double kP, double kI, double kD, double kS, double kV, double kG, double kA) {
         applyConfig(config -> config.Slot0 = config.Slot0
             .withKP(kP)
             .withKI(kI)
             .withKD(kD)
-            .withKG(kG)
             .withKS(kS)
             .withKV(kV)
-            .withKA(kA));
+            .withKG(kG)
+            .withKA(kA)
+        );
     }
 }

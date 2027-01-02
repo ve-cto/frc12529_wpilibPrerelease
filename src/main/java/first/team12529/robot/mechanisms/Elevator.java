@@ -27,7 +27,7 @@ public class Elevator extends MechanismElevatorTemplate {
     public static Map<Position, Distance> positionMap = new HashMap<>();
 
     public Elevator() {
-        super("Elevator", Constants.Hardware.kElevatorEndstopId, 2, Kilograms.of(5), Inches.of(2), Meters.of(0), Meters.of(2), 8); // 1:8 gearing
+        super("Elevator", Constants.Hardware.kElevatorEndstopId, 2, Kilograms.of(5), Inches.of(2), Meters.of(0), Inches.of(75), 8); // 1:8 gearing
         addDevice("Elevator1", Constants.Hardware.kElevatorLId, new CANBus(CANPort.CAN_S0), InvertedValue.Clockwise_Positive, ChassisReference.Clockwise_Positive);
         addDevice("Elevator2", Constants.Hardware.kElevatorRId, new CANBus(CANPort.CAN_S0), InvertedValue.Clockwise_Positive, ChassisReference.Clockwise_Positive);
         setGains(4.8, 0, 0.1, 0.3, 0.25, 0.12, 0.01);
@@ -43,7 +43,7 @@ public class Elevator extends MechanismElevatorTemplate {
         positionMap.put(Position.L1, Inches.of(18));
         positionMap.put(Position.L2, Inches.of(32));
         positionMap.put(Position.L3, Inches.of(48));
-        positionMap.put(Position.L4, Meters.of(72));
+        positionMap.put(Position.L4, Inches.of(72));
     }
 
     public Command goToPosition(Position position) {

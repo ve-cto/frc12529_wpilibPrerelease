@@ -17,6 +17,7 @@ import first.team12529.robot.commands.ScoreOnLevel;
 import first.team12529.robot.generated.TunerConstants;
 import first.team12529.robot.mechanisms.Elevator;
 import first.team12529.robot.mechanisms.Elevator.Position;
+import first.team12529.robot.util.FieldMap;
 
 import com.ctre.phoenix6.swerve.SwerveRequest;
 
@@ -37,10 +38,10 @@ public class DefaultTeleopOpMode extends PeriodicOpMode {
     
     private AngularVelocity kTestVel = RotationsPerSecond.of(10);
 
-    private ScoreOnLevel scoreOnL1;
-    private ScoreOnLevel scoreOnL2;
-    private ScoreOnLevel scoreOnL3;
-    private ScoreOnLevel scoreOnL4;
+    private ScoreOnLevel scoreOnL1Left;
+    private ScoreOnLevel scoreOnL1Right;
+    private ScoreOnLevel scoreOnL2Left;
+    private ScoreOnLevel scoreOnL2Right;
 
     public DefaultTeleopOpMode(Robot robot) {
         this.robot = robot;
@@ -50,18 +51,45 @@ public class DefaultTeleopOpMode extends PeriodicOpMode {
                 .withVelocityY(-primaryJoystick.getLeftX() * MaxSpeed) // Drive left with negative X (left)
                 .withRotationalRate(-primaryJoystick.getRightX() * MaxAngularRate) // Drive counterclockwise with negative X (left)
         ));        
+        robot.m_endEffector.setDefaultCommand(robot.m_endEffector.coast());
+        robot.m_elevator.setDefaultCommand(robot.m_elevator.staticBrake());
+        robot.m_AlgaePopperArm.setDefaultCommand(robot.m_AlgaePopperArm.staticBrake());
+        robot.m_AlgaePopperSpinner.setDefaultCommand(robot.m_AlgaePopperSpinner.coast());
 
-        scoreOnL1 = new ScoreOnLevel(
+        scoreOnL1Left = new ScoreOnLevel(
             robot, 
             Elevator.Position.L1,
-            new Pose2d(new Translation2d(1, 1), new Rotation2d()), 
-            () -> -primaryJoystick.getLeftY(), 
-            () -> primaryJoystick.getLeftX()
+            () -> FieldMap.getClosestReefFace(robot.m_drivetrain.getStateCopy().Pose).LEFT
+        );
+
+        scoreOnL1Right = new ScoreOnLevel(
+            robot, 
+            Elevator.Position.L1,
+            () -> FieldMap.getClosestReefFace(robot.m_drivetrain.getStateCopy().Pose).RIGHT
+        );
+
+        scoreOnL2Left = new ScoreOnLevel(
+            robot, 
+            Elevator.Position.L2,
+            () -> FieldMap.getClosestReefFace(robot.m_drivetrain.getStateCopy().Pose).LEFT
+        );
+
+        scoreOnL2Right = new ScoreOnLevel(
+            robot, 
+            Elevator.Position.L2,
+            () -> FieldMap.getClosestReefFace(robot.m_drivetrain.getStateCopy().Pose).RIGHT
         );
         
         robot.m_elevator.setDefaultCommand(robot.m_elevator.goToPosition(Position.STOW));
 
-        primaryJoystick.a().whileTrue(scoreOnL1);
+        // primaryJoystick.a().whileTrue(scoreOnL1Left);
+
+
+
+        primaryJoystick.leftBumper().whileTrue(scoreOnL1Left);
+        primaryJoystick.leftTrigger().whileTrue(scoreOnL2Left);
+        primaryJoystick.rightBumper().whileTrue(scoreOnL1Right);
+        primaryJoystick.rightTrigger().whileTrue(scoreOnL2Right);
     }
 
     @Override

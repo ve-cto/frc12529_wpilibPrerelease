@@ -22,18 +22,20 @@
 
 package first.team12529.robot.util;
 
-import java.util.Arrays;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
 import org.wpilib.driverstation.Alliance;
+import org.wpilib.fields.Fields;
+import org.wpilib.fields.Field;
 import org.wpilib.driverstation.MatchState;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.geometry.Transform2d;
 import org.wpilib.math.shape.Rectangle2d;
+import org.wpilib.telemetry.Telemetry;
 
 
 public class FieldMap {
@@ -49,17 +51,78 @@ public class FieldMap {
     }
     public Map<FieldZone, Rectangle2d> fieldZoneMap = new HashMap<>();
 
-    // flat faces of the reef, as viewed from your driver station
-    public static enum ReefFace {
-        CLOSEMIDDLE,
-        CLOSELEFT,
-        CLOSERIGHT,
-        FARLEFT,
-        FARRIGHT,
-        FARMIDDLE,
-        CENTER
+    // TODO: refine and make simpler IF POSSIBLE HASDIHAODSIAHDIOSAHI
+    public static enum Reef {
+        RED(6, 7, 8, 11, 9, 10),
+        BLUE(19, 18, 17, 20, 22, 21);
+
+        public final ReefFacePositions CLOSEMIDDLE = new ReefFacePositions();
+        public final ReefFacePositions CLOSELEFT = new ReefFacePositions();
+        public final ReefFacePositions CLOSERIGHT = new ReefFacePositions();
+        public final ReefFacePositions FARLEFT = new ReefFacePositions();
+        public final ReefFacePositions FARRIGHT = new ReefFacePositions();
+        public final ReefFacePositions FARMIDDLE = new ReefFacePositions();
+
+        Reef(int closeLeftTagId, int closeMiddleTagId, int closeRightTagId, int farLeftTagId, int farRightTagId, int farMiddleTagId) {
+            setFacePositions(CLOSEMIDDLE, closeMiddleTagId);
+            setFacePositions(CLOSELEFT, closeLeftTagId);
+            setFacePositions(CLOSERIGHT, closeRightTagId);
+            setFacePositions(FARLEFT, farLeftTagId);
+            setFacePositions(FARRIGHT, farRightTagId);
+            setFacePositions(FARMIDDLE, farMiddleTagId);
+        }
+
+        private static void setFacePositions(ReefFacePositions face, int tagId) {
+            Field field = Fields.FRC_2025_REEFSCAPE_WELDED.loadField();
+            Pose2d tagPose = field.getTagPose(tagId)
+                .orElseThrow(() -> new IllegalArgumentException("Apriltag not found on field map! " + tagId))
+                .toPose2d();
+            double offsetMeters = 6.5 * 0.0254; // 6.5 inches
+
+            face.LEFT = tagPose.transformBy(
+                new Transform2d(new Translation2d(0.5, -offsetMeters), Rotation2d.PI)); // robot offset, then left/right offset, then flip apriltag direction so we point at it
+            face.RIGHT = tagPose.transformBy(
+                new Transform2d(new Translation2d(0.5, offsetMeters), Rotation2d.PI));
+        }
     }
-    public Map<ReefFace, Pose2d> reefLocationsMap = new HashMap<>();
+
+    public static class ReefFacePositions {
+        private static Pose2d defaultPose() {
+            return new Pose2d(new Translation2d(0, 0), new Rotation2d());
+        }
+
+        public Pose2d LEFT = defaultPose();
+        public Pose2d RIGHT = defaultPose();
+    }
+    
+    public static ReefFacePositions getClosestReefFace(Pose2d currentPose) {
+        Reef allianceReef = getAlliance() == Alliance.BLUE ? Reef.BLUE : Reef.RED;
+        ReefFacePositions[] faces = {
+            allianceReef.CLOSEMIDDLE,
+            allianceReef.CLOSELEFT,
+            allianceReef.CLOSERIGHT,
+            allianceReef.FARLEFT,
+            allianceReef.FARRIGHT,
+            allianceReef.FARMIDDLE
+        };
+
+        ReefFacePositions closestFace = faces[0];
+        double closestDistance = Double.POSITIVE_INFINITY;
+        Translation2d robotPosition = currentPose.getTranslation();
+
+        for (ReefFacePositions face : faces) {
+            double leftDistance = robotPosition.getDistance(face.LEFT.getTranslation());
+            double rightDistance = robotPosition.getDistance(face.RIGHT.getTranslation());
+            double faceDistance = Math.min(leftDistance, rightDistance); // get the smallest value between the two scoring positions as we haven't declared the faces' origin (the middle)
+
+            if (faceDistance < closestDistance) {
+                closestDistance = faceDistance;
+                closestFace = face;
+            }
+        }
+
+        return closestFace;
+    }
 
     public FieldMap() {
         fieldZoneMap.put(FieldZone.RED, redAllianceZoneRect);
@@ -67,7 +130,23 @@ public class FieldMap {
         fieldZoneMap.put(FieldZone.CENTER, centerFieldZoneRect);
     }
 
-    private Alliance getAlliance() {
+    public void publishReefPoses() {
+        for (Reef reef : Reef.values()) {
+            publishReefFace(reef, "CLOSEMIDDLE", reef.CLOSEMIDDLE);
+            publishReefFace(reef, "CLOSELEFT", reef.CLOSELEFT);
+            publishReefFace(reef, "CLOSERIGHT", reef.CLOSERIGHT);
+            publishReefFace(reef, "FARLEFT", reef.FARLEFT);
+            publishReefFace(reef, "FARRIGHT", reef.FARRIGHT);
+            publishReefFace(reef, "FARMIDDLE", reef.FARMIDDLE);
+        }
+    }
+
+    private static void publishReefFace(Reef reef, String faceName, ReefFacePositions positions) {
+        Telemetry.log("Field/Reef/" + reef.name() + "/" + faceName + "/" + "LEFT", positions.LEFT);
+        Telemetry.log("Field/Reef/" + reef.name() + "/" + faceName + "/" + "RIGHT", positions.RIGHT);
+    }
+
+    private static Alliance getAlliance() {
         Optional<Alliance> alliance = MatchState.getAlliance();
         if (alliance.isEmpty()) {
             return Alliance.RED;

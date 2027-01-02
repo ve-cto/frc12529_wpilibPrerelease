@@ -97,7 +97,7 @@ public abstract class MechanismFlywheelTemplate extends TalonFXMechanismTemplate
         } else {
             this.fwsim = null;
         }
-        tunablekP = Tunables.addDouble(name + "/kP", 1.0);
+        tunablekP = Tunables.addDouble(name + "/kP", 0.0);
         tunablekI = Tunables.addDouble(name + "/kI", 0.0);
         tunablekD = Tunables.addDouble(name + "/kD", 0.0);
         tunablekS = Tunables.addDouble(name + "/kS", 0.0);
@@ -137,7 +137,7 @@ public abstract class MechanismFlywheelTemplate extends TalonFXMechanismTemplate
         device.getConfigurator().apply(entry.config());
 
         devices.add(entry);
-        setGains(tunablekP.get(), tunablekI.get(), tunablekD.get(), 0.0, tunablekS.get(), tunablekV.get(), 0.0);
+        setGains(tunablekP.get(), tunablekI.get(), tunablekD.get(), tunablekS.get(), tunablekV.get(), 0.0, 0.0);
 
         if (RobotBase.isSimulation()) {
             registerSimDevice(device, simOrientation);
@@ -233,7 +233,7 @@ public abstract class MechanismFlywheelTemplate extends TalonFXMechanismTemplate
         if (!exists(0)) return RotationsPerSecond.of(0);
         AngularVelocity sum = RotationsPerSecond.of(0);
         for (deviceEntry device : devices) {
-            sum.plus(device.device().getVelocity().getValue());
+            sum = sum.plus(device.device().getVelocity().getValue());
         }
         return sum.div(numMotors);
     }
@@ -290,7 +290,7 @@ public abstract class MechanismFlywheelTemplate extends TalonFXMechanismTemplate
         Telemetry.log(String.format("%s/mechanismVelocityFiltered", name), mechanismVelocityFilteredValue.in(RotationsPerSecond));
         Telemetry.log(String.format("%s/mechanismVelocitySetpoint", name), mechanismVelocitySetpoint.in(RotationsPerSecond));
         Telemetry.log(String.format("%s/mechanismVelocityUnfiltered", name), getUnfilteredMechanismVelocity().in(RotationsPerSecond));
-        Telemetry.log(String.format("%s/atSetpoint", name), mechanismVelocityFilteredValue.isNear(mechanismVelocitySetpoint, RotationsPerSecond.of(5)));
+        Telemetry.log(String.format("%s/atSetpoint", name), mechanismVelocityFilteredValue.isNear(mechanismVelocitySetpoint, RotationsPerSecond.of(0.5)));
         
 
         for (deviceEntry entry : devices) {

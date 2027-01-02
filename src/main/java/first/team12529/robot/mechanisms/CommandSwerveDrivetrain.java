@@ -6,12 +6,15 @@ import java.util.Optional;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 
+import javax.xml.crypto.dsig.Transform;
+
 // import com.ctre.phoenix6.CANBus;
 // import com.ctre.phoenix6.SignalLogger;
 import com.ctre.phoenix6.Utils;
 import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants;
 // import com.ctre.phoenix6.swerve.SwerveDrivetrain;
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
+import com.ctre.phoenix6.swerve.SwerveRequest.ForwardPerspectiveValue;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import com.ctre.phoenix6.swerve.utility.PhoenixPIDController;
@@ -22,6 +25,7 @@ import com.ctre.phoenix6.swerve.utility.PhoenixPIDController;
 // import com.pathplanner.lib.controllers.PPHolonomicDriveController;
 
 import first.team12529.robot.Constants;
+import first.team12529.robot.Telemetry;
 import first.team12529.robot.generated.TunerConstants;
 import first.team12529.robot.generated.TunerConstants.TunerSwerveDrivetrain;
 import first.team12529.robot.util.CANUtil;
@@ -39,6 +43,7 @@ import org.wpilib.driverstation.RobotState;
 // import org.wpilib.hardware.bus.CANPort;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Transform2d;
 import org.wpilib.math.geometry.Translation2d;
 // import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.numbers.N1;
@@ -55,6 +60,7 @@ import org.wpilib.system.Notifier;
 // import org.wpilib.wpilibj2.command.Subsystem;
 // import org.wpilib.wpilibj2.command.sysid.SysIdRoutine;
 import org.wpilib.system.RobotController;
+import org.wpilib.units.measure.Angle;
 
 /**
 * Class that extends the Phoenix 6 SwerveDrivetrain class and implements
@@ -337,10 +343,10 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Me
     */
     public Command applyRequest(Supplier<SwerveRequest> requestSupplier) {
         return run(coroutine -> {
-            while (true) {
+            // while (true) {
                 this.setControl(requestSupplier.get());
-                coroutine.yield();
-            }
+                // coroutine.yield();
+            // }
         }).named("CommandSwerveDrivetrain.applyRequest");
     }
     
@@ -350,8 +356,11 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Me
     *
     * @return current Pose2d estimate (meters, radians)
     */
+    // public Pose2d getPose() {
+    //     return m_latestPose;
+    // }
     public Pose2d getPose() {
-        return m_latestPose;
+        return getStateCopy().Pose;
     }
     
     /**
@@ -526,148 +535,220 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Me
     //     );
     // }
     
-    private final SwerveRequest.FieldCentricFacingAngle point = new SwerveRequest.FieldCentricFacingAngle()
-    .withDeadband(MaxSpeed * Constants.Swerve.kDeadbandFraction)
-    .withRotationalDeadband(0.0) // Add a `% deadband
-    .withDriveRequestType(DriveRequestType.Velocity); // Use closed-loop control for drive motors
+    // private final SwerveRequest.FieldCentricFacingAngle point = new SwerveRequest.FieldCentricFacingAngle()
+    //         .withDeadband(MaxSpeed * Constants.Swerve.kDeadbandFraction)
+    //         .withRotationalDeadband(0.1)
+    //         .withDriveRequestType(DriveRequestType.Velocity);
     
-    private PhoenixPIDController m_thetaController; 
-    {
-        m_thetaController = new PhoenixPIDController(8.0, 0.0, 0.0);
-        m_thetaController.enableContinuousInput(-Math.PI, Math.PI);
-        point.HeadingController = m_thetaController;
-    }
+    // private PhoenixPIDController m_thetaController;
+    // {
+    //     m_thetaController = new PhoenixPIDController(8.0, 0.0, 0.0);
+    //     m_thetaController.enableContinuousInput(-Math.PI, Math.PI);
+    //     point.HeadingController = m_thetaController;
+    // }
+
+
+
+    // public Command pointToTranslation2d(Supplier<Translation2d> target, DoubleSupplier velX, DoubleSupplier velY) {
+    //     return run(coroutine -> {
+    //         while (true) {
+    //             Pose2d curPose = this.getState().Pose;
+    //             Translation2d targetPoseRelative = target.get().minus(curPose.getTranslation());
+    //             Rotation2d targetRotationRelative = new Rotation2d(Math.atan2(-targetPoseRelative.getY(), -targetPoseRelative.getX()));
+    //             Optional<Alliance> a = MatchState.getAlliance();
+    //             if (a.isPresent()) {
+    //                 if (a.get() == Alliance.BLUE) {
+    //                     targetRotationRelative = targetRotationRelative.rotateBy(Rotation2d.k180deg);
+    //                 }
+    //             }
+                
+    //             // Rotation2d rotError = curPose.getRotation().minus(targetRotationRelative);
+    //             // Telemetry.log("rotError", rotError.getDegrees());
+    //             // Telemetry.log("targetRotationRel", targetRotationRelative.getDegrees());
+    //             // double offset = targetRotationRelative.getRadians() - curPose.getRotation().getRadians();
+    //             // double offset = Math.abs(targetRotationRelative.getRadians());
+    //             // double offset = Math.toDegrees(Math.acos((-targetPoseRelative.getX()*curPose.getRotation().getSin() - targetPoseRelative.getY()*curPose.getRotation().getCos()) / targetPoseRelative.getNorm()));
+    //             double offset = Math.atan2(target.get().getY() - curPose.getY(), target.get().getX() - curPose.getX());
+    //             offset = offset - curPose.getRotation().getRadians();
+    //             offset = normalizeRadians(offset);
+    //             // double offset2 = Math.toDegrees(curPose.getRotation().getRadians())-offset;
+    //             // Telemetry.log("currposeradians", curPose.getRotation().getRadians());
+    //             // Telemetry.log("pointoffset", offset);
+    //             this.setControl(
+    //                 point.withVelocityX(velX.getAsDouble())
+    //                 .withVelocityY(velY.getAsDouble())
+    //                 .withTargetDirection(targetRotationRelative)
+    //             );
+    //             coroutine.yield();
+    //         }
+    //     }).named("CommandSwerveDrivetrain.pointToTranslation2d");
+    // }
     
-    public double pointToPose(Pose2d targetPose, double velX, double velY) {
-        Pose2d curPose = this.getState().Pose;
-        Translation2d targetPoseRelative = targetPose.getTranslation().minus(curPose.getTranslation());
-        Rotation2d targetRotationRelative = new Rotation2d(Math.atan2(-targetPoseRelative.getY(), -targetPoseRelative.getX()));
-        // Rotation2d rotError = curPose.getRotation().minus(targetRotationRelative);
-        // Telemetry.log("rotError", rotError.getDegrees());
-        // Telemetry.log("targetRotationRel", targetRotationRelative.getDegrees());
-        this.setControl(
-            point.withVelocityX(velX)
-            .withVelocityY(velY)
-            .withTargetDirection(targetRotationRelative)
-        );
-        // double offset = targetRotationRelative.getRadians() - curPose.getRotation().getRadians();
-        // double offset = Math.abs(targetRotationRelative.getRadians());
-        // double offset = Math.toDegrees(Math.acos((-targetPoseRelative.getX()*curPose.getRotation().getSin() - targetPoseRelative.getY()*curPose.getRotation().getCos()) / targetPoseRelative.getNorm()));
-        double offset = Math.toDegrees(Math.atan2(targetPose.getY() - curPose.getY(), targetPose.getX() - curPose.getX()));
-        offset = offset - curPose.getRotation().getDegrees();
-        offset = Math.toRadians(normalizeDegrees(offset));
-        // double offset2 = Math.toDegrees(curPose.getRotation().getRadians())-offset;
-        // Telemetry.log("currposeradians", curPose.getRotation().getRadians());
-        // Telemetry.log("pointoffset", offset);
-        return offset;
-    }
-    
-    private double pointToTranslation2d(Translation2d target, double velX, double velY) {
-        Pose2d curPose = this.getState().Pose;
-        Translation2d targetPoseRelative = target.minus(curPose.getTranslation());
-        Rotation2d targetRotationRelative = new Rotation2d(Math.atan2(-targetPoseRelative.getY(), -targetPoseRelative.getX()));
-        Optional<Alliance> a = MatchState.getAlliance();
-        if (a.isPresent()) {
-            if (a.get() == Alliance.BLUE) {
-                targetRotationRelative = targetRotationRelative.rotateBy(Rotation2d.k180deg);
-            }
-        }
+    // public double[] calculatePointOffsetRotationRequirement(Translation2d target) {
+    //     Pose2d curPose = this.getState().Pose;
+    //     Translation2d targetPoseRelative = target.minus(curPose.getTranslation());
+    //     Rotation2d targetRotationRelative = new Rotation2d(Math.atan2(-targetPoseRelative.getY(), -targetPoseRelative.getX())).rotateBy(Rotation2d.PI);
+    //     double offset = Math.atan2(target.getY() - curPose.getY(), target.getX() - curPose.getX());
+    //     offset = offset - curPose.getRotation().getRadians();
+    //     offset = normalizeRadians(offset);
         
-        // Rotation2d rotError = curPose.getRotation().minus(targetRotationRelative);
-        // Telemetry.log("rotError", rotError.getDegrees());
-        // Telemetry.log("targetRotationRel", targetRotationRelative.getDegrees());
-        // double offset = targetRotationRelative.getRadians() - curPose.getRotation().getRadians();
-        // double offset = Math.abs(targetRotationRelative.getRadians());
-        // double offset = Math.toDegrees(Math.acos((-targetPoseRelative.getX()*curPose.getRotation().getSin() - targetPoseRelative.getY()*curPose.getRotation().getCos()) / targetPoseRelative.getNorm()));
-        double offset = Math.atan2(target.getY() - curPose.getY(), target.getX() - curPose.getX());
-        offset = offset - curPose.getRotation().getRadians();
-        offset = normalizeRadians(offset);
-        // double offset2 = Math.toDegrees(curPose.getRotation().getRadians())-offset;
-        // Telemetry.log("currposeradians", curPose.getRotation().getRadians());
-        // Telemetry.log("pointoffset", offset);
-        this.setControl(
-            point.withVelocityX(velX)
-            .withVelocityY(velY)
-            .withTargetDirection(targetRotationRelative)
-        );
-        return offset;
+    //     double req = point.HeadingController.calculate(
+    //         curPose.getRotation().getRadians(), 
+    //         targetRotationRelative.getRadians(), 
+    //         Utils.getCurrentTimeSeconds()
+    //     );
+    //     return new double[] {req, offset};
+    // }
+    
+    // public static double normalizeDegrees(double angle) {
+    //     angle = angle % 360;
+    //     if (angle > 180) angle -= 360;
+    //     if (angle < -180) angle += 360;
+    //     return angle;
+    // }
+    // public static double normalizeRadians(double angle) {
+    //     return Math.atan2(Math.sin(angle), Math.cos(angle));
+    //     // angle = angle % (2*Math.PI);
+    //     // if (angle > Math.PI) angle -= 2*Math.PI;
+    //     // if (angle < -Math.PI) angle += 2*Math.PI;
+    //     // return angle;
+    // }
+    
+    
+    // // private final Pose2d blueHubPose = new Pose2d(4.65, 4, new Rotation2d());
+    // // private final Pose2d redHubPose = new Pose2d(12, 4, new Rotation2d());
+    // // private Pose2d m_hubPose = new Pose2d();
+    
+    // public void pointToAngle(Rotation2d angleDegrees, double velX, double velY) {
+    //     this.setControl(
+    //         point.withVelocityX(velX)
+    //         .withVelocityY(velY)
+    //         .withTargetDirection(angleDegrees)
+    //     );
+    // }
+
+    private final SwerveRequest.FieldCentricFacingAngle _pidPointRequest = new SwerveRequest.FieldCentricFacingAngle()
+        .withDeadband(MaxSpeed * Constants.Swerve.kDeadbandFraction)
+        .withRotationalDeadband(0.1)
+        .withDriveRequestType(DriveRequestType.Velocity)
+        .withForwardPerspective(ForwardPerspectiveValue.RedAlliance);
+    {
+        _pidPointRequest.HeadingController.enableContinuousInput(-Math.PI, Math.PI);
     }
 
-    public Command pointToTranslation2d(Supplier<Translation2d> target, DoubleSupplier velX, DoubleSupplier velY) {
+    private final PhoenixPIDController _pidTranslateXController = new PhoenixPIDController(0, 0, 0);
+    private final PhoenixPIDController _pidTranslateYController = new PhoenixPIDController(0, 0, 0); 
+    private final PhoenixPIDController _pidRotateController = new PhoenixPIDController(0, 0, 0); 
+    private final SwerveRequest.FieldCentric _pidTransformRequest = new SwerveRequest.FieldCentric()
+        .withDeadband(MaxSpeed * Constants.Swerve.kDeadbandFraction)
+        .withRotationalDeadband(0.1)
+        .withDriveRequestType(DriveRequestType.Velocity)
+        .withForwardPerspective(ForwardPerspectiveValue.RedAlliance);
+
+    public void configurePointGains(double kP, double kI, double kD) {
+        _pidPointRequest.HeadingController.setPID(kP, kI, kD);
+    }
+    public void configureTranslateGains(double kP, double kI, double kD) {
+        _pidTranslateXController.setPID(kP, kI, kD);
+        _pidTranslateYController.setPID(kP, kI, kD);
+    }
+    public void configureRotateGains(double kP, double kI, double kD) {
+        _pidRotateController.enableContinuousInput(-Math.PI, Math.PI);
+        _pidRotateController.setPID(kP, kI, kD);
+    }
+
+    public Command pointToTranslation2d(Supplier<Translation2d> targetSupplier, DoubleSupplier velX, DoubleSupplier velY) {
         return run(coroutine -> {
             while (true) {
-                Pose2d curPose = this.getState().Pose;
-                Translation2d targetPoseRelative = target.get().minus(curPose.getTranslation());
-                Rotation2d targetRotationRelative = new Rotation2d(Math.atan2(-targetPoseRelative.getY(), -targetPoseRelative.getX()));
-                Optional<Alliance> a = MatchState.getAlliance();
-                if (a.isPresent()) {
-                    if (a.get() == Alliance.BLUE) {
-                        targetRotationRelative = targetRotationRelative.rotateBy(Rotation2d.k180deg);
-                    }
-                }
+                Translation2d target = targetSupplier.get();
+
+                // double robotX = this.getPose().getTranslation().getX();
+                // double robotY = this.getPose().getTranslation().getY();
+                // double targetX = target.getX();
+                // double targetY = target.getY();
+
+                Translation2d targetRelative = target.minus(this.getPose().getTranslation());
+
+                Rotation2d targetAngleField = new Rotation2d(Math.atan2(targetRelative.getY(), targetRelative.getX()));
                 
-                // Rotation2d rotError = curPose.getRotation().minus(targetRotationRelative);
-                // Telemetry.log("rotError", rotError.getDegrees());
-                // Telemetry.log("targetRotationRel", targetRotationRelative.getDegrees());
-                // double offset = targetRotationRelative.getRadians() - curPose.getRotation().getRadians();
-                // double offset = Math.abs(targetRotationRelative.getRadians());
-                // double offset = Math.toDegrees(Math.acos((-targetPoseRelative.getX()*curPose.getRotation().getSin() - targetPoseRelative.getY()*curPose.getRotation().getCos()) / targetPoseRelative.getNorm()));
-                double offset = Math.atan2(target.get().getY() - curPose.getY(), target.get().getX() - curPose.getX());
-                offset = offset - curPose.getRotation().getRadians();
-                offset = normalizeRadians(offset);
-                // double offset2 = Math.toDegrees(curPose.getRotation().getRadians())-offset;
-                // Telemetry.log("currposeradians", curPose.getRotation().getRadians());
-                // Telemetry.log("pointoffset", offset);
-                this.setControl(
-                    point.withVelocityX(velX.getAsDouble())
-                    .withVelocityY(velY.getAsDouble())
-                    .withTargetDirection(targetRotationRelative)
-                );
+
+                coroutine.fork(applyRequest(() -> 
+                    _pidPointRequest
+                        .withTargetDirection(targetAngleField)
+                        .withVelocityX(velX.getAsDouble())
+                        .withVelocityY(velY.getAsDouble())
+                ));
                 coroutine.yield();
             }
-        }).named("CommandSwerveDrivetrain.pointToTranslation2d");
+        }).named("CommandSwerveDrivetrain.pointAtTranslation2d");
+    }
+
+    public Command pointToPose2d(Supplier<Pose2d> targetSupplier, DoubleSupplier velX, DoubleSupplier velY) {
+        return pointToTranslation2d(() -> targetSupplier.get().getTranslation(), velX, velY);
+    }
+
+    public Command pointWithRotation2d(Supplier<Rotation2d> targetSupplier, DoubleSupplier velX, DoubleSupplier velY) {
+        return run(coroutine -> {
+            while (true) {
+                coroutine.fork(applyRequest(() -> 
+                    _pidPointRequest
+                        .withTargetDirection(targetSupplier.get())
+                        .withVelocityX(velX.getAsDouble())
+                        .withVelocityY(velY.getAsDouble())
+                ));
+                coroutine.yield();
+            }
+        }).named("CommandSwerveDrivetrain.pointWithRotation2d");
     }
     
-    public double[] calculatePointOffsetRotationRequirement(Translation2d target) {
-        Pose2d curPose = this.getState().Pose;
-        Translation2d targetPoseRelative = target.minus(curPose.getTranslation());
-        Rotation2d targetRotationRelative = new Rotation2d(Math.atan2(-targetPoseRelative.getY(), -targetPoseRelative.getX())).rotateBy(Rotation2d.PI);
-        double offset = Math.atan2(target.getY() - curPose.getY(), target.getX() - curPose.getX());
-        offset = offset - curPose.getRotation().getRadians();
-        offset = normalizeRadians(offset);
+    public Command pointWithPose2d(Supplier<Pose2d> targSupplier, DoubleSupplier velX, DoubleSupplier velY) {
+        return pointWithRotation2d(() -> targSupplier.get().getRotation(), velX, velY);
+    }
+
+    public Command trackPose2d(Supplier<Pose2d> targetSupplier) {
+        return run(coroutine -> {
+            while (true) {
+                org.wpilib.telemetry.Telemetry.log("AAT", targetSupplier.get());
+                org.wpilib.telemetry.Telemetry.log("AAR", this.getPose()); // This value is not changing whilst the command is running.
+
+                coroutine.fork(applyRequest(() -> 
+                    _pidTransformRequest
+                        .withVelocityX(_pidTranslateXController.calculate(this.getPose().getX(), targetSupplier.get().getX(), Utils.getCurrentTimeSeconds()))
+                        .withVelocityY(_pidTranslateYController.calculate(this.getPose().getY(), targetSupplier.get().getY(), Utils.getCurrentTimeSeconds()))
+                        .withRotationalRate(_pidRotateController.calculate(this.getPose().getRotation().getRadians(), targetSupplier.get().getRotation().getRadians(), Utils.getCurrentTimeSeconds()))
+                        .withForwardPerspective(ForwardPerspectiveValue.RedAlliance)
+                ));
+                coroutine.yield();
+            }
+        }).named("CommandSwerveDrivetrain.trackPose2d");
+    }
+
+    public boolean isInDeadband(Pose2d target, double dx, double dy, Rotation2d drot) {
+        Pose2d robotPose = this.getPose();
+        // Rotation2d robotRotation = robotPose.getRotation();
+        Transform2d targetTransformRelative = target.minus(robotPose);
         
-        double req = point.HeadingController.calculate(
-            curPose.getRotation().getRadians(), 
-            targetRotationRelative.getRadians(), 
-            Utils.getCurrentTimeSeconds()
-        );
-        return new double[] {req, offset};
+        boolean x = Math.abs(targetTransformRelative.getX()) <= dx;
+        boolean y = Math.abs(targetTransformRelative.getY()) <= dy;
+        boolean rot = Math.abs(targetTransformRelative.getRotation().getRadians()) <= drot.getRadians();
+
+        return x && y && rot;
     }
-    
-    public static double normalizeDegrees(double angle) {
-        angle = angle % 360;
-        if (angle > 180) angle -= 360;
-        if (angle < -180) angle += 360;
-        return angle;
+
+    public boolean isInDeadband(Translation2d target, double dx, double dy) {
+        Translation2d robotTranslation = this.getPose().getTranslation();
+        Translation2d targetTranslationRelative = target.minus(robotTranslation);
+
+        boolean x = Math.abs(targetTranslationRelative.getX()) <= dx;
+        boolean y = Math.abs(targetTranslationRelative.getY()) <= dy;
+
+        return x && y;
     }
-    public static double normalizeRadians(double angle) {
-        return Math.atan2(Math.sin(angle), Math.cos(angle));
-        // angle = angle % (2*Math.PI);
-        // if (angle > Math.PI) angle -= 2*Math.PI;
-        // if (angle < -Math.PI) angle += 2*Math.PI;
-        // return angle;
-    }
-    
-    
-    // private final Pose2d blueHubPose = new Pose2d(4.65, 4, new Rotation2d());
-    // private final Pose2d redHubPose = new Pose2d(12, 4, new Rotation2d());
-    // private Pose2d m_hubPose = new Pose2d();
-    
-    public void pointToAngle(Rotation2d angleDegrees, double velX, double velY) {
-        this.setControl(
-            point.withVelocityX(velX)
-            .withVelocityY(velY)
-            .withTargetDirection(angleDegrees)
-        );
+
+    public boolean isInDeadband(Rotation2d target, Rotation2d drot) {
+        Rotation2d robotRotation = this.getPose().getRotation();
+        Rotation2d targetRotationRelative = target.minus(robotRotation);
+        boolean rot = Math.abs(targetRotationRelative.getRadians()) <= drot.getRadians();
+        return rot;
     }
 }

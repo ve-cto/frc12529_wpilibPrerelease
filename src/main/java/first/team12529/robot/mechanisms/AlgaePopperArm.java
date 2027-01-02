@@ -25,7 +25,7 @@ public class AlgaePopperArm extends MechanismArmTemplate {
     
     public AlgaePopperArm() {
         super("AlgaePopperArm", 4, 1, 0.04, 4, Meters.of(0.3), Degrees.of(-90), Degrees.of(10));
-        addDevice("AlgaePopper", 5, new CANBus(CANPort.CAN_S1), InvertedValue.Clockwise_Positive);
+        addDevice("AlgaePopper", 5, new CANBus(CANPort.CAN_S1), InvertedValue.CounterClockwise_Positive);
         setGains(2, 0, 0, 0, 0, 0, 0);
         positionMap.put(Position.LOW, Degrees.of(-20));
         positionMap.put(Position.HIGH, Degrees.of(30));

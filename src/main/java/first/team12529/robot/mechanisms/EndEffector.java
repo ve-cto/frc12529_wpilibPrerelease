@@ -10,6 +10,7 @@ import org.wpilib.hardware.discrete.DigitalInput;
 
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.signals.InvertedValue;
+import com.ctre.phoenix6.sim.ChassisReference;
 
 import first.team12529.robot.mechanisms.templates.MechanismFlywheelTemplate;
 
@@ -20,8 +21,8 @@ public class EndEffector extends MechanismFlywheelTemplate {
 
     public EndEffector() {
         super("EndEffector", 2, 2, 0.04);
-        addDevice("EELeft", 1, new CANBus(CANPort.CAN_S1), InvertedValue.Clockwise_Positive);
-        addDevice("EERight", 2, new CANBus(CANPort.CAN_S1), InvertedValue.CounterClockwise_Positive);
+        addDevice("EELeft", 1, new CANBus(CANPort.CAN_S1), InvertedValue.CounterClockwise_Positive, ChassisReference.CounterClockwise_Positive);
+        addDevice("EERight", 2, new CANBus(CANPort.CAN_S1), InvertedValue.Clockwise_Positive, ChassisReference.Clockwise_Positive);
         setGains(3, 0, 0, 0, 0, 0, 0);
     }
 

@@ -118,12 +118,12 @@ public abstract class MechanismElevatorTemplate extends TalonFXMechanismTemplate
         this.maxHeight = maxHeight;
         this.gearing = gearing;
         this.s_homeSwitch = new DigitalInput(homeSwitchId);
-        tunablekP = Tunables.addDouble(name + "/kP", 1.0);
+        tunablekP = Tunables.addDouble(name + "/kP", 0.0);
         tunablekI = Tunables.addDouble(name + "/kI", 0.0);
         tunablekD = Tunables.addDouble(name + "/kD", 0.0);
-        tunablekG = Tunables.addDouble(name + "/kG", 0.0);
         tunablekS = Tunables.addDouble(name + "/kS", 0.0);
         tunablekV = Tunables.addDouble(name + "/kV", 0.0);
+        tunablekG = Tunables.addDouble(name + "/kG", 0.0);
         tunablekA = Tunables.addDouble(name + "/kA", 0.0);
         tunableApplyGains = Tunables.addBoolean(name + "/Apply Gains", false);
 
@@ -153,11 +153,12 @@ public abstract class MechanismElevatorTemplate extends TalonFXMechanismTemplate
         f_homeSwitchDebouncer.calculate(getRawHomeSwitch());
         if (tunableApplyGains.getAsBoolean()) {
             tunableApplyGains.set(false);
-            setGains(tunablekP.get(), tunablekI.get(), tunablekD.get(), tunablekG.get(), tunablekS.get(), tunablekV.get(), tunablekA.get());
+            setGains(tunablekP.get(), tunablekI.get(), tunablekD.get(), tunablekS.get(), tunablekV.get(), tunablekG.get(), tunablekA.get());
         }
 
         Telemetry.log(name + "/isAtSetpoint", _isAtSetpoint(Centimeters.of(5)));
         Telemetry.log(name + "/getHomeSwitch", getHomeSwitch());
+        Telemetry.log(name + "/distanceMeters", getDistance().in(Meters));
         Telemetry.log(name + "/setpoint/distanceMeters", getDistanceSetpoint().in(Meters));
         Telemetry.log(name + "/setpoint/angleRotations", getAngleSetpoint().in(Rotations));
         Telemetry.log(name + "/MotionMagic/cruiseVelocity", mMCruise);
@@ -394,6 +395,10 @@ public abstract class MechanismElevatorTemplate extends TalonFXMechanismTemplate
      */
     public Angle getAngleSetpoint() {
         return angleSetpoint;
+    }
+
+    public Distance getDistance() {
+        return Meters.of(devices.get(0).device().getPosition().getValue().in(Rotations) * 2.0 * Math.PI * drumRadius.in(Meters)); // TODO:average
     }
 
     /**
