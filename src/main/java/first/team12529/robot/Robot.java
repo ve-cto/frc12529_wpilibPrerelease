@@ -16,6 +16,7 @@ import first.team12529.robot.mechanisms.Led;
 import first.team12529.robot.util.CANUtil;
 import first.team12529.robot.util.FieldMap;
 import first.team12529.robot.util.OperatorConsole;
+import first.team12529.robot.vision.Vision;
 
 import org.wpilib.command3.Scheduler;
 import org.wpilib.command3.Trigger;
@@ -28,16 +29,17 @@ import static org.wpilib.units.Units.*;
 
 public class Robot extends OpModeRobot {
 	public CANUtil kCANUtil = CANUtil.getInstance();
-	public CommandSwerveDrivetrain m_drivetrain = TunerConstants.createDrivetrain();
 	public Led m_led = new Led();
 	public OperatorConsole operatorConsole = OperatorConsole.getInstance();
 	public FieldMap fieldMap = new FieldMap();
-
+	
+	public CommandSwerveDrivetrain m_drivetrain = TunerConstants.createDrivetrain(); //TODO: operator perspective not being applied for some reason???
 	public Elevator m_elevator = new Elevator();
 	public EndEffector m_endEffector = new EndEffector();
 	public AlgaePopperArm m_AlgaePopperArm = new AlgaePopperArm();
 	public AlgaePopperSpinner m_AlgaePopperSpinner = new AlgaePopperSpinner();
-
+	public Vision m_vision = new Vision(m_drivetrain::addVisionMeasurement);
+	
 	private double MaxSpeed = TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired top speed
 	private double MaxAngularRate = RotationsPerSecond.of(Constants.Swerve.kMaxAngularRps).in(RadiansPerSecond); // max angular velocity
 
@@ -103,17 +105,21 @@ public class Robot extends OpModeRobot {
 	public void robotPeriodic() {
 		Scheduler.getDefault().run();
 		kCANUtil.periodic();
-		m_led.periodic();
-		operatorConsole.periodic();
-
+		m_vision.periodic();
+		
 		m_elevator.periodic();
 		m_AlgaePopperArm.periodic();
 		m_AlgaePopperSpinner.periodic();
 		m_endEffector.periodic();
+
+		m_led.periodic();
+		operatorConsole.periodic();
 	}
 
 	@Override
 	public void simulationPeriodic() {
+		m_vision.simulationPeriodic(m_drivetrain.getStateCopy().Pose); //TODO: get pose that is unaffected by vision from drivetrain (or just skip vision processing completely while in sim which is what we're doing rn)
+		
 		m_elevator.simulationPeriodic();
 		m_AlgaePopperArm.simulationPeriodic();
 		m_AlgaePopperSpinner.simulationPeriodic();

@@ -56,13 +56,12 @@ public class ScoreOnLevel implements Command {
 
         allReady.whileTrue(robot.m_endEffector.expel());
         allReady.whileFalse(robot.m_endEffector.coast());
-
-        coroutine.fork(
-            robot.m_elevator.goToPosition(level)//,
-            //robot.m_drivetrain.pointToAngle(null, velX.getAsDouble(), velY.getAsDouble()) //TODO: method that drives&points the drivetrain to a pose, pathplanner on the fly generation??
-        );
         
         while (true) {
+            coroutine.fork(
+                robot.m_elevator.goToPosition(level)//,
+                //robot.m_drivetrain.pointToAngle(null, velX.getAsDouble(), velY.getAsDouble()) //TODO: method that drives&points the drivetrain to a pose, pathplanner on the fly generation??
+            );
             coroutine.yield();
         }
     }

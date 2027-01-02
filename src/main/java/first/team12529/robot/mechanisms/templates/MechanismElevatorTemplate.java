@@ -1,3 +1,25 @@
+// MIT License
+//
+// Copyright (c) 2027 - FRC 12529 (Lucas Fletcher)
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
 package first.team12529.robot.mechanisms.templates;
 
 import static org.wpilib.units.Units.Centimeters;
@@ -44,7 +66,7 @@ import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.FeedbackSensorSourceValue;
 import com.ctre.phoenix6.signals.GravityTypeValue;
 import com.ctre.phoenix6.signals.InvertedValue;
-import com.ctre.phoenix6.sim.TalonFXSimState;
+import com.ctre.phoenix6.sim.ChassisReference;
 
 import first.team12529.robot.util.CANUtil;
 
@@ -160,9 +182,23 @@ public abstract class MechanismElevatorTemplate extends TalonFXMechanismTemplate
      * @param deviceId CAN ID of device on local bus
      * @param bus CANBus object that device is present on
      * @param invert InvertedValue of the rotational invert of the device
-     * @return
+     * @implNote For devices used in simulation that may be mirrored, consider using the other method.
+     * @return Registration ID of the device.
      */
-    public int addDevice(String name, int deviceId, CANBus bus, InvertedValue invert) {
+    protected int addDevice(String name, int deviceId, CANBus bus, InvertedValue invert) {
+        return addDevice(name, deviceId, bus, invert, ChassisReference.CounterClockwise_Positive);
+    }
+
+    /**
+     * Create a new TalonFX object into this Mechanism with given information.
+     * @param name Readable device name 
+     * @param deviceId CAN ID of device on local bus
+     * @param bus CANBus object that device is present on
+     * @param invert InvertedValue of the rotational invert of the device
+     * @param simOrientation Mounting orientation of the device for simulation, has no physical effect.
+     * @return Registration ID of the device.
+     */
+    protected int addDevice(String name, int deviceId, CANBus bus, InvertedValue invert, ChassisReference simOrientation) {
         int id = devices.size();
         TalonFX device = new TalonFX(deviceId, bus);
         MotorOutputConfigs mconfig = new MotorOutputConfigs().withInverted(invert);
@@ -177,9 +213,7 @@ public abstract class MechanismElevatorTemplate extends TalonFXMechanismTemplate
         setGains(tunablekP.get(), tunablekI.get(), tunablekD.get(), tunablekG.get(), tunablekS.get(), tunablekV.get(), tunablekA.get());
         kCANUtil.registerDevice(name, deviceId, bus, CANUtil.DeviceType.TalonFX, devices.get(id).device());
         if (!RobotBase.isReal()) {
-            TalonFXSimState tfxsim = device.getSimState();
-            simDeviceEntry sEntry = new simDeviceEntry(tfxsim);
-            simDevices.add(sEntry);
+            registerSimDevice(device, simOrientation);
         }
         return id;
     }
@@ -442,7 +476,11 @@ public abstract class MechanismElevatorTemplate extends TalonFXMechanismTemplate
 
     public void simulationPeriodic() {
         if (!RobotBase.isSimulation() || !exists(0) || simDevices.isEmpty()) return;
-        esim.setInputVoltage(simDevices.get(0).tfxsim().getMotorVoltage());
+        double effectiveVoltage = 0.0;
+        for (simDeviceEntry sEntry : simDevices) {
+            effectiveVoltage += sEntry.tfxsim().getMotorVoltage();
+        }
+        esim.setInputVoltage(effectiveVoltage / simDevices.size());
         esim.update(0.020);
         for (simDeviceEntry sEntry : simDevices) {
             sEntry.tfxsim().setSupplyVoltage(RobotController.getBatteryVoltage());

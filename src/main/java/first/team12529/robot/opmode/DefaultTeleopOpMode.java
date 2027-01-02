@@ -16,6 +16,7 @@ import first.team12529.robot.Robot;
 import first.team12529.robot.commands.ScoreOnLevel;
 import first.team12529.robot.generated.TunerConstants;
 import first.team12529.robot.mechanisms.Elevator;
+import first.team12529.robot.mechanisms.Elevator.Position;
 
 import com.ctre.phoenix6.swerve.SwerveRequest;
 
@@ -58,6 +59,8 @@ public class DefaultTeleopOpMode extends PeriodicOpMode {
             () -> primaryJoystick.getLeftX()
         );
         
+        robot.m_elevator.setDefaultCommand(robot.m_elevator.goToPosition(Position.STOW));
+
         primaryJoystick.a().whileTrue(scoreOnL1);
     }
 

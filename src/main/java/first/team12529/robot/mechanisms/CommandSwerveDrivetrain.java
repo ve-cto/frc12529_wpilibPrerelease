@@ -426,10 +426,10 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Me
     // }
 
     /**
-     * NONFUNCTIONING METHOD FOR DEVELOPMENTAL USE
-     * @see com.ctre.phoenix6.swerve.SwerveDrivetrain#addVisionMeasurement(org.wpilib.math.geometry.Pose2d, double)
-     */
-    @Override public void addVisionMeasurement(Pose2d visionPose, double timestampSeconds) {}
+    //  * NONFUNCTIONING METHOD FOR DEVELOPMENTAL USE
+    //  * @see com.ctre.phoenix6.swerve.SwerveDrivetrain#addVisionMeasurement(org.wpilib.math.geometry.Pose2d, double)
+    //  */
+    // @Override public void addVisionMeasurement(Pose2d visionPose, double timestampSeconds) {}
     
     /**
     * Adds a vision measurement to the Kalman Filter. This will correct the odometry pose estimate

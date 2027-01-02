@@ -37,6 +37,7 @@ import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.CoastOut;
 import com.ctre.phoenix6.controls.VelocityVoltage;
 import com.ctre.phoenix6.hardware.TalonFX;
+import com.ctre.phoenix6.sim.ChassisReference;
 import com.ctre.phoenix6.signals.FeedbackSensorSourceValue;
 import com.ctre.phoenix6.signals.InvertedValue;
 
@@ -82,7 +83,7 @@ public abstract class MechanismFlywheelTemplate extends TalonFXMechanismTemplate
     private final TunableDouble tunablekV;
     private final TunableBoolean tunableApplyGains;
     
-    public MechanismFlywheelTemplate(String name, int numMotors, double ratio, double J) {
+    protected MechanismFlywheelTemplate(String name, int numMotors, double ratio, double J) {
         super(name);
         this.numMotors = numMotors;
         this.ratio = ratio;
@@ -110,9 +111,23 @@ public abstract class MechanismFlywheelTemplate extends TalonFXMechanismTemplate
      * @param deviceId CAN ID of device on local bus
      * @param bus CANBus object that device is present on
      * @param invert InvertedValue of the rotational invert of the device
-     * @return
+     * @implNote For devices used in simulation that may be mirrored, consider using the other method.
+     * @return Registration ID of the device.
      */
-    public int addDevice(String name, int deviceId, CANBus bus, InvertedValue invert) {
+    protected int addDevice(String name, int deviceId, CANBus bus, InvertedValue invert) {
+        return addDevice(name, deviceId, bus, invert, ChassisReference.CounterClockwise_Positive);
+    }
+
+    /**
+     * Create a new TalonFX object into this Mechanism with given information.
+     * @param name Readable device name 
+     * @param deviceId CAN ID of device on local bus
+     * @param bus CANBus object that device is present on
+     * @param invert InvertedValue of the rotational invert of the device
+     * @param simOrientation Mounting orientation of the device for simulation, has no physical effect.
+     * @return Registration ID of the device.
+     */
+    protected int addDevice(String name, int deviceId, CANBus bus, InvertedValue invert, ChassisReference simOrientation) {
         int id = devices.size();
         TalonFX device = new TalonFX(deviceId, bus);
         MotorOutputConfigs mconfig = new MotorOutputConfigs().withInverted(invert);
@@ -125,7 +140,7 @@ public abstract class MechanismFlywheelTemplate extends TalonFXMechanismTemplate
         setGains(tunablekP.get(), tunablekI.get(), tunablekD.get(), 0.0, tunablekS.get(), tunablekV.get(), 0.0);
 
         if (RobotBase.isSimulation()) {
-            simDevices.add(new simDeviceEntry(device.getSimState()));
+            registerSimDevice(device, simOrientation);
         }
         kCANUtil.registerDevice(name, deviceId, bus, CANUtil.DeviceType.TalonFX, entry.device());
         return id;
