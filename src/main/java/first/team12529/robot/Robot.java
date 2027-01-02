@@ -8,11 +8,11 @@ import com.ctre.phoenix6.swerve.SwerveRequest;
 
 import first.team12529.robot.generated.TunerConstants;
 import first.team12529.robot.mechanisms.AlgaePopperArm;
+import first.team12529.robot.mechanisms.AlgaePopperSpinner;
 import first.team12529.robot.mechanisms.CommandSwerveDrivetrain;
 import first.team12529.robot.mechanisms.Elevator;
 import first.team12529.robot.mechanisms.EndEffector;
 import first.team12529.robot.mechanisms.Led;
-import first.team12529.robot.mechanisms.templates.AlgaePopperSpinner;
 import first.team12529.robot.util.CANUtil;
 import first.team12529.robot.util.FieldMap;
 import first.team12529.robot.util.OperatorConsole;

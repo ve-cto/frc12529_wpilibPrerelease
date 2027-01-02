@@ -1,4 +1,4 @@
-package first.team12529.robot.mechanisms.templates;
+package first.team12529.robot.mechanisms;
 
 import static org.wpilib.units.Units.RotationsPerSecond;
 
@@ -8,6 +8,8 @@ import org.wpilib.units.measure.AngularVelocity;
 
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.signals.InvertedValue;
+
+import first.team12529.robot.mechanisms.templates.MechanismFlywheelTemplate;
 
 public class AlgaePopperSpinner extends MechanismFlywheelTemplate {
     public AlgaePopperSpinner() {
