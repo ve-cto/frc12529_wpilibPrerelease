@@ -22,7 +22,7 @@ public class AlgaePopperSpinner extends MechanismFlywheelTemplate {
     public Command pop() {
         return run(coroutine -> {
             while (true) {
-                setMechanismVelocity(() -> popSpeed);
+                coroutine.fork(setMechanismVelocity(() -> popSpeed));
                 coroutine.yield();
             }
         }).named("AlgaePopperSpinner.pop");

@@ -41,7 +41,7 @@ public class EndEffector extends MechanismFlywheelTemplate {
                 );
                 coroutine.yield();
             }
-            setMechanismVelocity(() -> RotationsPerSecond.of(0));
+            coroutine.fork(setMechanismVelocity(() -> RotationsPerSecond.of(0)));
             setCoralLoaded(true);
         }).named("EndEffector.intake");
     }
@@ -49,7 +49,7 @@ public class EndEffector extends MechanismFlywheelTemplate {
     public Command expel() {
         return run(coroutine -> {
             while (true) {
-                setMechanismVelocity(() -> RotationsPerSecond.of(4));
+                coroutine.fork(setMechanismVelocity(() -> RotationsPerSecond.of(4)));
                 coroutine.yield();
                 setCoralLoaded(false);
             }

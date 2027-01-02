@@ -41,7 +41,8 @@ public class Elevator extends MechanismElevatorTemplate {
     public Command goToPosition(Position position) {
         return run(coroutine -> {
             while (true) {
-                goToHeight(positionMap.get(position));
+                coroutine.fork(goToHeight(positionMap.get(position)));
+                coroutine.yield();
             }
         }).named("Elevator.goToPosition");
     }

@@ -35,7 +35,7 @@ public class AlgaePopperArm extends MechanismArmTemplate {
     public Command extend(Position position) {
         return run(coroutine -> {
             while (true) {
-                goToAngle(() -> positionMap.get(position));
+                coroutine.fork(goToAngle(() -> positionMap.get(position)));
                 coroutine.yield();
             }
         }).named("AlgaePopperArm.extend." + position.toString());
@@ -44,7 +44,8 @@ public class AlgaePopperArm extends MechanismArmTemplate {
     public Command retract() {
         return run(coroutine -> {
             while (true) {
-                goToAngle(() -> positionMap.get(Position.RETRACTED));
+                coroutine.fork(goToAngle(() -> positionMap.get(Position.RETRACTED)));
+                coroutine.yield();
             }
         }).named("AlgaePopperArm.retract");
     }
